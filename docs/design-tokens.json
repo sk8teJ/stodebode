@@ -1,0 +1,23 @@
+{
+  "color": {
+    "canvas": "#0c1019",
+    "surface": "#151b27",
+    "surfaceRaised": "#1b2331",
+    "surfaceHover": "#222d3e",
+    "stroke": "#303a4c",
+    "text": "#f1f3f8",
+    "muted": "#b7c0ce",
+    "quiet": "#9ba7b8",
+    "accent": "#91aaff",
+    "accentStrong": "#b5c5ff",
+    "accentSoft": "#273757",
+    "activity1": "#31533f",
+    "activity2": "#3c7552",
+    "activity3": "#50a16b",
+    "activity4": "#76d18c"
+  },
+  "radius": { "control": 8, "card": 12, "feature": 20 },
+  "spacing": [4, 8, 12, 16, 24, 32, 48, 72, 96],
+  "type": { "body": "Segoe UI, Arial, sans-serif", "display": "Georgia, serif" },
+  "breakpoints": { "mobile": 560, "tablet": 800, "wide": 1100 }
+}

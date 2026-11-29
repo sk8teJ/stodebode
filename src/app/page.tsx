@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ArrowRight, Trash2, FileText, MessageCircle, ListChecks, ChartNoAxesColumn, X } from "lucide-react";
 import { starterSubjects } from "@/lib/starter-subjects";
@@ -23,7 +23,7 @@ function ActivityMap({ days }: { days: string[] }) {
   days.forEach(day => counts.set(day, (counts.get(day) || 0) + 1));
   const today = new Date();
   const dates = Array.from({length: 91}, (_, i) => { const day = new Date(today); day.setDate(today.getDate() - 90 + i); return day.toLocaleDateString("sv-SE"); });
-  return <div className="activity-card"><div className="activity-head"><div><span className="eyebrow">Учебный ритм</span><h2>Каждый день имеет значение.</h2></div><span className="activity-total">{days.length} действий за 13 недель</span></div><div className="activity-grid" aria-label="Активность за последние 13 недель">{dates.map(date => <span key={date} className={"activity-cell level-" + Math.min(4, counts.get(date) || 0)} title={date + ": " + (counts.get(date) || 0) + " действий"}/>)}</div><div className="activity-legend">Меньше <i className="activity-cell level-0"/><i className="activity-cell level-1"/><i className="activity-cell level-2"/><i className="activity-cell level-3"/><i className="activity-cell level-4"/> Больше</div></div>;
+  return <div className="activity-card"><div className="activity-head"><div><span className="eyebrow">Учебный ритм</span><h2>Каждый день имеет значение.</h2></div><span className="activity-total">{days.length} действий за 13 недель</span></div><div className="activity-grid" role="img" aria-label={"Календарь активности за 13 недель: " + days.length + " учебных действий"}>{dates.map(date => <span key={date} className={"activity-cell level-" + Math.min(4, counts.get(date) || 0)} title={date + ": " + (counts.get(date) || 0) + " действий"}/>)}</div><div className="activity-legend">Меньше <i className="activity-cell level-0"/><i className="activity-cell level-1"/><i className="activity-cell level-2"/><i className="activity-cell level-3"/><i className="activity-cell level-4"/> Больше</div></div>;
 }
 
 function Landing({ onOpen }: { onOpen: () => void }) {
@@ -66,6 +66,24 @@ export default function Home() {
   const [answers, setAnswers] = useState<Record<number,number>>({});
   const [finished, setFinished] = useState(false);
   const [count, setCount] = useState(5);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!modal) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    dialog?.querySelector<HTMLElement>("input:not([disabled]), button")?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setModal(null);
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')].filter(element => element.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => { document.removeEventListener("keydown", handleKey); previous?.focus(); };
+  }, [modal]);
   useEffect(() => { try { localStorage.setItem(STORAGE, JSON.stringify(subjects)); } catch { console.error("Недостаточно места для сохранения учебных материалов в браузере."); } }, [subjects]);
   useEffect(() => { try { localStorage.setItem("ai-study-buddy-activity", JSON.stringify(activity)); } catch {} }, [activity]);
   const recordActivity = () => setActivity(days => [...days, new Date().toLocaleDateString("sv-SE")]);
@@ -132,7 +150,7 @@ export default function Home() {
       {tab==="progress" && <><div className="eyebrow">История обучения</div><h2 style={{fontSize:30,letterSpacing:"-.05em"}}>Ваши попытки</h2>{subject.attempts.length ? <>{subject.attempts.map(a=><div className="row" key={a.id}><div><strong>{new Date(a.date).toLocaleDateString("ru-RU")} · {a.score} из {a.total}</strong><small>{a.weakTopics.length?"Повторить: "+a.weakTopics.join(", "):"Все ответы верны"}</small></div><strong>{Math.round(a.score/a.total*100)}%</strong></div>)}<p className="notice">План повторения: начните с тем, в которых были ошибки, перечитайте соответствующие лекции и пройдите новый тест.</p></> : <div className="empty"><ChartNoAxesColumn size={30}/><h3>Прогресс начнётся с первого теста</h3><p>После проверки здесь появятся результаты и темы для повторения.</p></div>}</>}
       {error&&<div className="error" role="alert">{error}</div>}
     </>}</main></div>
-{modal&&<div className="modal-bg" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><div className="modal" role="dialog" aria-modal="true" aria-label={modal==="subject"?"Новый предмет":"Новая лекция"}>
+    {modal&&<div className="modal-bg" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><div ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-label={modal==="subject"?"Новый предмет":"Новая лекция"}>
       <div style={{display:"flex",justifyContent:"space-between"}}><h2>{modal==="subject"?"Новый предмет":"Добавить лекцию"}</h2><button className="icon-btn" aria-label="Закрыть" onClick={()=>setModal(null)}><X size={20}/></button></div>
       {modal==="subject"?<label className="field"><span>Название предмета</span><input autoFocus placeholder="Например, биология" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addSubject()}}/></label>:<>
         <label className="upload-zone"><span>↑</span><strong>{busy?"Читаю файлы…":"Загрузить материалы"}</strong><small>PDF, DOCX, TXT, MD, CSV · до 12 МБ на файл</small><input type="file" multiple accept=".pdf,.docx,.txt,.md,.markdown,.csv" disabled={busy} onChange={e=>{void addFiles(e.target.files);e.target.value="";}}/></label>
