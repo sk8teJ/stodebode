@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { BookOpen, ArrowRight, Trash2, FileText, MessageCircle, ListChecks, ChartNoAxesColumn, X } from "lucide-react";
 
 type Lecture = { id: string; title: string; content: string };
@@ -12,7 +13,7 @@ type Tab = "materials" | "chat" | "quiz" | "progress";
 const STORAGE = "ai-study-buddy-v1";
 
 function Header({ onOpen }: { onOpen: () => void }) {
-  return <header className="header shell"><a className="logo" href="/"><span className="mark">✳</span> AI Study Buddy</a><nav className="nav"><a href="#how">Как это работает</a><a href="#workspace">Возможности</a><button className="btn" onClick={onOpen}>Открыть пространство ↗</button></nav></header>;
+  return <header className="header shell"><Link className="logo" href="/"><span className="mark">✳</span> AI Study Buddy</Link><nav className="nav"><a href="#how">Как это работает</a><a href="#workspace">Возможности</a><button className="btn" onClick={onOpen}>Открыть пространство ↗</button></nav></header>;
 }
 
 function Landing({ onOpen }: { onOpen: () => void }) {
@@ -33,8 +34,10 @@ function Landing({ onOpen }: { onOpen: () => void }) {
 
 export default function Home() {
   const [opened, setOpened] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>(() => {
+    if (typeof window === "undefined") return [];
+    try { const value = JSON.parse(localStorage.getItem(STORAGE) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
+  });
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("materials");
   const [modal, setModal] = useState<"subject" | "lecture" | null>(null);
@@ -48,8 +51,7 @@ export default function Home() {
   const [answers, setAnswers] = useState<Record<number,number>>({});
   const [finished, setFinished] = useState(false);
   const [count, setCount] = useState(5);
-  useEffect(() => { try { const raw = localStorage.getItem(STORAGE); if (raw) { const value = JSON.parse(raw); if (Array.isArray(value)) setSubjects(value); } } catch {} setLoaded(true); }, []);
-  useEffect(() => { if (loaded) localStorage.setItem(STORAGE, JSON.stringify(subjects)); }, [subjects, loaded]);
+  useEffect(() => { localStorage.setItem(STORAGE, JSON.stringify(subjects)); }, [subjects]);
   const subject = subjects.find(x => x.id === selected);
   const update = (id: string, fn: (subject: Subject) => Subject) => setSubjects(prev => prev.map(x => x.id === id ? fn(x) : x));
   const openSubject = (id: string) => { setSelected(id); setTab("materials"); setQuiz([]); setFinished(false); setError(""); };
