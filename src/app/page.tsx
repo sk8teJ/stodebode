@@ -46,7 +46,7 @@ export default function Home() {
   const [opened, setOpened] = useState(false);
   const [subjects, setSubjects] = useState<Subject[]>(() => {
     if (typeof window === "undefined") return starterSubjects;
-    try { const value = JSON.parse(localStorage.getItem(STORAGE) || "[]"); const saved = Array.isArray(value) ? value : []; return [...starterSubjects.filter(demo => !saved.some((item: Subject) => item.id === demo.id)), ...saved]; } catch { return starterSubjects; }
+    try { const value = JSON.parse(localStorage.getItem(STORAGE) || "[]"); const saved = Array.isArray(value) ? value : []; const unique = saved.filter((item: Subject, index: number, list: Subject[]) => item && item.name && list.findIndex(candidate => candidate.name.trim().toLowerCase() === item.name.trim().toLowerCase()) === index); return [...starterSubjects.filter(demo => !unique.some((item: Subject) => item.id === demo.id)), ...unique]; } catch { return starterSubjects; }
   });
   const [activity, setActivity] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
