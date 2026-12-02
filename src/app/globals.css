@@ -2,23 +2,23 @@
 
 :root {
   color-scheme: dark;
-  --canvas: #0c1019;
-  --surface: #151b27;
-  --surface-raised: #1b2331;
-  --surface-hover: #222d3e;
-  --stroke: #303a4c;
-  --text: #f1f3f8;
-  --muted: #b7c0ce;
-  --quiet: #9ba7b8;
-  --accent: #91aaff;
-  --accent-strong: #b5c5ff;
-  --accent-soft: #273757;
-  --green: #53ad78;
+  --canvas: #0d0e0d;
+  --surface: #161816;
+  --surface-raised: #20231f;
+  --surface-hover: #292d27;
+  --stroke: #343832;
+  --text: #f1f0e9;
+  --muted: #b4b8aa;
+  --quiet: #858b7e;
+  --accent: #c6f36b;
+  --accent-strong: #d9ff91;
+  --accent-soft: #303d20;
+  --green: #9fd75c;
   --shadow: 0 24px 70px #0005;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--canvas); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; line-height: 1.5; }
+body { margin: 0; background: var(--canvas); color: var(--text); font-family: "Manrope", "Segoe UI", Arial, sans-serif; font-size: 15px; line-height: 1.5; }
 button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .52; }
@@ -28,7 +28,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .shell { width: min(100% - 56px, 1280px); margin-inline: auto; }
 .header { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 28px; border-bottom: 1px solid var(--stroke); }
 .logo { display: inline-flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 760; letter-spacing: -.04em; white-space: nowrap; }
-.mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #101724; font-size: 21px; }
+.mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #10130d; font-size: 21px; }
 .nav { display: flex; align-items: center; gap: 30px; font-size: 13px; color: var(--muted); }
 .nav a:hover, .link:hover { color: var(--text); }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 18px; border: 1px solid transparent; border-radius: 9px; background: var(--accent); color: #111827; font-size: 13px; font-weight: 750; white-space: nowrap; transition: background .18s, transform .18s; }

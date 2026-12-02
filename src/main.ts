@@ -1,7 +1,8 @@
 type Subject = { name: string; icon: string; topics: string[] };
-const subjects: Subject[] = [
+const subjectSeeds: [string, string, string[]][] = [
   ["Биология","◉",["Клетка","Генетика","Экосистемы"]],["Математика","∑",["Функции","Производная","Вероятность"]],["Физика","◈",["Кинематика","Энергия","Оптика"]],["Химия","⬡",["Атом","Растворы","Реакции"]],["История","⌛",["Античность","Средние века","XX век"]],["Литература","✦",["Композиция","Жанры","Анализ"]],["Информатика","⌘",["Алгоритмы","Данные","Сети"]],["География","◎",["Климат","Население","Экономика"]],["Экономика","↗",["Рынок","Финансы","Торговля"]],["Психология","✳",["Память","Эмоции","Мотивация"]]
-].map(([name, icon, topics]) => ({name, icon, topics: topics as string[]}));
+];
+const subjects: Subject[] = subjectSeeds.map(([name, icon, topics]) => ({name, icon, topics}));
 const grid = document.querySelector<HTMLElement>("#subject-grid");
 const dialog = document.querySelector<HTMLDialogElement>("#subject-dialog");
 const title = document.querySelector<HTMLElement>("#dialog-title");
