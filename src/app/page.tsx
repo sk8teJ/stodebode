@@ -16,7 +16,7 @@ type Tab = "materials" | "chat" | "quiz" | "progress";
 const STORAGE = "ai-study-buddy-v1";
 
 function Header({ onOpen, onSection, workspace = false, subjectName }: { onOpen: () => void; onSection?: (id: string) => void; workspace?: boolean; subjectName?: string }) {
-  return <header className={"header shell"+(workspace?" workspace-header":"")}><Link className="logo" href="/"><span className="mark">✳</span><span>AI STUDY BUDDY</span></Link>{workspace ? <><nav className="nav workspace-nav"><button className={!subjectName?"current":""} onClick={onOpen}>ПРЕДМЕТЫ</button>{subjectName&&<span className="nav-current">{subjectName}</span>}</nav><span className="workspace-caption">LEARN / WITH FOCUS</span></> : <nav className="nav"><a href="#how" onClick={onSection ? e => {e.preventDefault();onSection("how");} : undefined}>ПРОЦЕСС</a><a href="#workspace" onClick={onSection ? e => {e.preventDefault();onSection("workspace");} : undefined}>ВОЗМОЖНОСТИ</a><button className="btn" onClick={onOpen}>ОТКРЫТЬ ПРОСТРАНСТВО ↗</button></nav>}</header>;
+  return <header className={"header shell"+(workspace?" workspace-header":"")}><Link className="logo" href="/"><span className="mark">✳</span><span>AI STUDY BUDDY</span></Link>{workspace ? <><nav className="nav workspace-nav"><button className={!subjectName?"current":""} onClick={onOpen}>ПРЕДМЕТЫ</button>{subjectName&&<span className="nav-current">{subjectName}</span>}</nav><span className="workspace-caption">УЧИСЬ / С ФОКУСОМ</span></> : <nav className="nav"><a href="#how" onClick={onSection ? e => {e.preventDefault();onSection("how");} : undefined}>ПРОЦЕСС</a><a href="#workspace" onClick={onSection ? e => {e.preventDefault();onSection("workspace");} : undefined}>ВОЗМОЖНОСТИ</a><button className="btn" onClick={onOpen}>ОТКРЫТЬ ПРОСТРАНСТВО ↗</button></nav>}</header>;
 }
 
 type SubjectArtKind = "biology" | "math" | "physics" | "chemistry" | "history" | "literature" | "informatics" | "geography" | "economics" | "psychology" | "general";
@@ -94,7 +94,7 @@ function CursorInk() {
     };
     const addDab = (x: number, y: number, dx: number, dy: number) => {
       const speed = Math.min(1, Math.hypot(dx, dy) / 42);
-      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .8, width: (22 + speed * 42) * (1 + speed * .75) * 8.8, height: (22 + speed * 42) * .52 * 8.8 });
+      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .65, width: (22 + speed * 42) * (1 + speed * .75) * 6.6, height: (22 + speed * 42) * .52 * 6.6 });
       if (pending.length > 180) pending.splice(0, pending.length - 180);
       energy = 1;
     };
@@ -131,7 +131,7 @@ function CursorInk() {
       if (innerWidth !== previousWidth || innerHeight !== previousHeight) resize();
       context.setTransform(scale, 0, 0, scale, 0, 0);
       context.globalCompositeOperation = "destination-out";
-      context.globalAlpha = 1 - Math.exp(-dt / 95);
+      context.globalAlpha = 1 - Math.exp(-dt / 140);
       context.fillStyle = "#000";
       context.fillRect(0, 0, innerWidth, innerHeight);
       context.globalCompositeOperation = "screen";
@@ -144,7 +144,7 @@ function CursorInk() {
         context.drawImage(sprite, -dab.width / 2, -dab.height / 2, dab.width, dab.height);
       }
       pending.length = 0;
-      energy *= Math.exp(-dt / 95);
+      energy *= Math.exp(-dt / 140);
       context.globalCompositeOperation = "source-over";
       context.globalAlpha = 1;
       if (energy > .025 || pending.length) frame = requestAnimationFrame(draw);
@@ -209,7 +209,7 @@ function InterfaceEffects() {
       heading.textContent = title?.textContent?.trim() || "Предмет";
       const label = document.createElement("span");
       label.className = "subject-preview-index";
-      label.textContent = `STUDY FIELD / ${index?.textContent?.trim() || "01"}`;
+      label.textContent = `УЧЕБНАЯ ТЕМА / ${index?.textContent?.trim() || "01"}`;
       preview.classList.remove("is-visible", "is-burning");
       void preview.offsetWidth;
       preview.replaceChildren(...[artCopy, label, heading].filter((node): node is Node => Boolean(node)));
@@ -259,9 +259,9 @@ function InterfaceEffects() {
 
 function StudyCardStack({ className, stackRef }: { className: string; stackRef?: RefObject<HTMLDivElement | null> }) {
   return <div ref={stackRef} className={"study-card-stack "+className} aria-hidden="true">
-    <div className="study-card study-card-one"><small>01 / BIOLOGY</small><strong>CELL<br/>NOTES</strong><span>READ · ASK · RECALL</span></div>
-    <div className="study-card study-card-two"><small>02 / PHYSICS</small><strong>FORCE<br/>&amp; MOTION</strong><span>FIG. 02 — VECTOR</span></div>
-    <div className="study-card study-card-three"><small>03 / HISTORY</small><strong>TIME<br/>&amp; MEMORY</strong><span>FIELD NOTES / A</span></div>
+    <div className="study-card study-card-one"><small>01 / БИОЛОГИЯ</small><strong>ЗАПИСИ<br/>О КЛЕТКЕ</strong><span>ЧИТАЙ · СПРАШИВАЙ · ПОВТОРЯЙ</span></div>
+    <div className="study-card study-card-two"><small>02 / ФИЗИКА</small><strong>СИЛА<br/>И ДВИЖЕНИЕ</strong><span>РИС. 02 — ВЕКТОР</span></div>
+    <div className="study-card study-card-three"><small>03 / ИСТОРИЯ</small><strong>ВРЕМЯ<br/>И ПАМЯТЬ</strong><span>ЗАМЕТКИ / А</span></div>
   </div>;
 }
 
@@ -280,8 +280,8 @@ function IntroSequence({ exiting, onSkip }: { exiting: boolean; onSkip: () => vo
       { transform: `translate3d(${dx}px,${dy}px,0)` }
     ], { duration: 760, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
   }, [exiting]);
-  return <div className={"intro-screen"+(exiting?" is-exiting":"")} role="status" aria-label="AI Study Buddy загружается">
-    <div className="intro-topline"><span>STUDY INDEX / 001</span><span>FOCUS IS A PRACTICE</span></div>
+  return <div className={"intro-screen"+(exiting?" is-exiting":"")} role="status" aria-label="Загрузка учебного пространства">
+    <div className="intro-topline"><span>УЧЕБНЫЙ ПЛАН / 001</span><span>ФОКУС — ЭТО ПРИВЫЧКА</span></div>
     <div className="intro-center"><div className="intro-brand">AI STUDY <em>BUDDY.</em></div><StudyCardStack className="intro-stack" stackRef={stackRef}/></div>
     <div className="intro-bottom"><span>AI STUDY BUDDY / 01—03</span><button type="button" onClick={onSkip}>ПРОПУСТИТЬ ↗</button></div>
   </div>;
@@ -303,14 +303,14 @@ function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: 
     <Header onOpen={onOpen} />
     <main>
       <section className="hero shell">
-        <div className="hero-copy" data-reveal><div className="eyebrow">INDEPENDENT STUDY / 2026</div><h1><span>AI STUDY</span><em>BUDDY.</em></h1><div className="hero-intro"><p>Учебное пространство, где лекции превращаются в понимание. Материалы, вопросы и повторение — в одном ясном ритме.</p><div className="actions"><button className="btn" data-cursor-label="START" onClick={onOpen}>Начать подготовку <ArrowRight size={14} style={{display:"inline",marginLeft:8}} /></button><a className="link" href="#how">Смотреть процесс ↗</a></div></div></div>
-        <div className="hero-art" data-reveal role="img" aria-label="Три карточки учебных материалов собираются в одном месте"><div className="hero-art-meta"><span>STUDY / SESSION 01</span><span>READ · ASK · RECALL</span></div><svg className="study-figure" viewBox="0 0 1200 600" role="presentation" aria-hidden="true"><defs><linearGradient id="paper-light" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3f2ec"/><stop offset="1" stopColor="#d9d8d1"/></linearGradient></defs><rect width="1200" height="600" fill="url(#paper-light)"/><circle cx="970" cy="300" r="240" fill="#a1ff45"/><path d="M0 480 258 414 397 427 516 376 657 405 795 359 962 404 1200 351V600H0Z" fill="#c7c6bf"/><path d="M0 508h1200" stroke="#111210" strokeWidth="2"/><path d="M64 126h219M64 145h152" stroke="#111210" strokeWidth="7" opacity=".7"/><text x="64" y="100" fill="#111210" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="700" letterSpacing="4">A CLEAR PLACE TO THINK</text><text x="78" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">THREE SUBJECTS / ONE STUDY SPACE</text></svg><StudyCardStack className="hero-study-stack"/><div className="hero-art-stamp">01<br/><span>LEARN<br/>WITH FOCUS</span></div></div>
+        <div className="hero-copy" data-reveal><div className="eyebrow">САМОСТОЯТЕЛЬНАЯ УЧЁБА / 2026</div><h1><span>AI STUDY</span><em>BUDDY.</em></h1><div className="hero-intro"><p>Учебное пространство, где лекции превращаются в понимание. Материалы, вопросы и повторение — в одном ясном ритме.</p><div className="actions"><button className="btn" data-cursor-label="НАЧАТЬ" onClick={onOpen}>Начать подготовку <ArrowRight size={14} style={{display:"inline",marginLeft:8}} /></button><a className="link" href="#how">Смотреть процесс ↗</a></div></div></div>
+        <div className="hero-art" data-reveal role="img" aria-label="Три карточки учебных материалов собираются в одном месте"><div className="hero-art-meta"><span>УЧЁБА / ЗАНЯТИЕ 01</span><span>ЧИТАЙ · СПРАШИВАЙ · ПОВТОРЯЙ</span></div><svg className="study-figure" viewBox="0 0 1200 600" role="presentation" aria-hidden="true"><defs><linearGradient id="paper-light" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3f2ec"/><stop offset="1" stopColor="#d9d8d1"/></linearGradient></defs><rect width="1200" height="600" fill="url(#paper-light)"/><circle cx="970" cy="300" r="240" fill="#a1ff45"/><path d="M0 480 258 414 397 427 516 376 657 405 795 359 962 404 1200 351V600H0Z" fill="#c7c6bf"/><path d="M0 508h1200" stroke="#111210" strokeWidth="2"/><path d="M64 126h219M64 145h152" stroke="#111210" strokeWidth="7" opacity=".7"/><text x="64" y="100" fill="#111210" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="700" letterSpacing="4">МЕСТО ДЛЯ ЯСНЫХ МЫСЛЕЙ</text><text x="78" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">ТРИ ПРЕДМЕТА / ОДНО ПРОСТРАНСТВО</text></svg><StudyCardStack className="hero-study-stack"/><div className="hero-art-stamp">01<br/><span>УЧИСЬ<br/>С ФОКУСОМ</span></div></div>
       </section>
       <section id="how" className="section shell" data-reveal><div className="eyebrow">Один понятный процесс</div><h2>Меньше хаоса.<br />Больше ясности.</h2><div className="steps">
         {[["01","▤","Соберите материалы","Держите лекции каждого предмета в одном месте."],["02","✳","Спросите помощника","Разбирайте сложное с опорой на ваши конспекты."],["03","◉","Проверьте себя","Проходите тесты по темам из лекций."],["04","↗","Повторите главное","Увидьте ошибки и составьте план повторения."]].map(([n,s,t,d])=><div className="step" data-reveal key={n}><div className="number">{n}</div><div className="symbol">{s}</div><h3>{t}</h3><p>{d}</p></div>)}
       </div></section>
-      <section id="workspace" className="feature shell" data-reveal><div><div className="eyebrow">Пространство для учёбы</div><h2>Всё на своих местах.</h2><p>Отдельный контекст для каждого предмета. Материалы, вопросы, тесты и результаты связаны между собой, чтобы подготовка была последовательной.</p><button className="btn light" onClick={onOpen}>Открыть пространство ↗</button></div><div className="preview" data-reveal><header>✳ AI Study Buddy <span style={{float:"right",color:"#89948b"}}>Мои предметы / Биология</span></header><h3 style={{font:"27px Georgia,serif",margin:"25px 0 15px"}}>Биология</h3><div className="preview-row">▤ &nbsp; Строение клетки <span>Лекция 01</span></div><div className="preview-row">▤ &nbsp; Клеточный цикл <span>Лекция 02</span></div><div className="preview-row">✳ &nbsp; Что стоит повторить? <span>Спросить AI</span></div><div className="preview-row">◉ &nbsp; Проверка знаний <span>Начать тест</span></div></div></section>
-    </main><footer className="footer"><div className="footer-meta"><span>© AI STUDY BUDDY / 2026</span><span>MADE FOR CURIOSITY ↗</span></div><strong>LEARN<br/>IN FOCUS.</strong><div className="footer-bottom"><span>От лекции к пониманию.</span><span>01 — 04 / ПОДГОТОВКА</span></div></footer>
+      <section id="workspace" className="feature shell" data-reveal><div><div className="eyebrow">Пространство для учёбы</div><h2>Всё на своих местах.</h2><p>Отдельный контекст для каждого предмета. Материалы, вопросы, тесты и результаты связаны между собой, чтобы подготовка была последовательной.</p><button className="btn light" onClick={onOpen}>Открыть пространство ↗</button></div><div className="preview" data-reveal><header>✳ AI Study Buddy <span style={{float:"right",color:"#89948b"}}>Мои предметы / Биология</span></header><h3 style={{font:"27px Georgia,serif",margin:"25px 0 15px"}}>Биология</h3><div className="preview-row">▤ &nbsp; Строение клетки <span>Лекция 01</span></div><div className="preview-row">▤ &nbsp; Клеточный цикл <span>Лекция 02</span></div><div className="preview-row">✳ &nbsp; Что стоит повторить? <span>Спросить помощника</span></div><div className="preview-row">◉ &nbsp; Проверка знаний <span>Начать тест</span></div></div></section>
+    </main><footer className="footer"><div className="footer-meta"><span>© AI STUDY BUDDY / 2026</span><span>СОЗДАНО ИЗ ЛЮБОПЫТСТВА ↗</span></div><strong>УЧИСЬ<br/>С ФОКУСОМ.</strong><div className="footer-bottom"><span>От лекции к пониманию.</span><span>01 — 04 / ПОДГОТОВКА</span></div></footer>
   </>;
 }
 
@@ -433,7 +433,7 @@ export default function Home() {
       <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
       <ActivityMap days={activity}/>
       <div className="course-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span></div>
-      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">FIELD NOTE / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
+      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">ЗАМЕТКА / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
       <div className="head"><div><div className="eyebrow">Учебное пространство</div><h1>{subject.name}</h1><p className="muted">{subject.lectures.length} материалов · {subject.attempts.length} попыток тестирования</p></div>{tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}>＋ Добавить лекцию</button>}</div>
       <div className="tabs">{([["materials","Материалы"],["chat","AI-помощник"],["quiz","Тест"],["progress","Прогресс"]] as [Tab,string][]).map(([key,label])=><button key={key} className={"tab "+(tab===key?"active":"")} onClick={()=>{setTab(key);setError("");}}>{label}</button>)}</div>
