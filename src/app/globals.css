@@ -476,3 +476,18 @@ body { background:var(--canvas); color:var(--text); }
  .subject-card p { font-size:10px; }
 }
 @media(prefers-reduced-motion:reduce) { .hero-copy,.hero-art,.workspace-hero,.stats-strip,.activity-card,.course-heading,.subject-card { animation:none; } }
+
+/* A responsive contour field and labelled pointer bring the page to life. */
+body { isolation:isolate; background-color:var(--canvas); background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.12'/%3E%3C/svg%3E"); background-attachment:fixed; }
+.ambient-canvas { position:fixed; inset:0; z-index:0; width:100vw; height:100vh; pointer-events:none; opacity:.72; }
+.header,.hero,.section,.feature,.footer,.app { position:relative; z-index:1; }
+.pointer-orbit { position:fixed; top:0; left:0; z-index:19; display:grid; width:18px; height:18px; place-items:center; border:1px solid #11120f; border-radius:50%; background:var(--accent); color:#11120f; opacity:0; pointer-events:none; transform:translate3d(-100px,-100px,0); transition:width .24s cubic-bezier(.2,.8,.2,1),height .24s cubic-bezier(.2,.8,.2,1),opacity .16s,background .2s; }
+.pointer-orbit.is-visible { opacity:1; }
+.pointer-orbit.is-active { width:88px; height:88px; border-color:#11120f; background:var(--accent); }
+.pointer-orbit::before { width:4px; height:4px; border-radius:50%; background:#11120f; content:""; }
+.pointer-orbit.is-active::before { display:none; }
+.pointer-orbit::after { position:absolute; max-width:76px; color:#11120f; content:attr(data-label); font-family:Impact,"Arial Narrow",sans-serif; font-size:11px; letter-spacing:.06em; opacity:0; transform:scale(.7); transition:opacity .15s,transform .15s; }
+.pointer-orbit.is-active::after { opacity:1; transform:scale(1); }
+body.has-pointer-orbit,body.has-pointer-orbit a,body.has-pointer-orbit button { cursor:none!important; }
+@media(max-width:560px) { .ambient-canvas { opacity:.43; } }
+@media(prefers-reduced-motion:reduce) { .pointer-orbit { display:none; } }

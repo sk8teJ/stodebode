@@ -19,6 +19,89 @@ function Header({ onOpen, onSection, workspace = false, subjectName }: { onOpen:
   return <header className={"header shell"+(workspace?" workspace-header":"")}><Link className="logo" href="/"><span className="mark">✳</span><span>AI STUDY BUDDY</span></Link>{workspace ? <><nav className="nav workspace-nav"><button className={!subjectName?"current":""} onClick={onOpen}>ПРЕДМЕТЫ</button>{subjectName&&<span className="nav-current">{subjectName}</span>}</nav><span className="workspace-caption">LEARN / WITH FOCUS</span></> : <nav className="nav"><a href="#how" onClick={onSection ? e => {e.preventDefault();onSection("how");} : undefined}>ПРОЦЕСС</a><a href="#workspace" onClick={onSection ? e => {e.preventDefault();onSection("workspace");} : undefined}>ВОЗМОЖНОСТИ</a><button className="btn" onClick={onOpen}>ОТКРЫТЬ ПРОСТРАНСТВО ↗</button></nav>}</header>;
 }
 
+function InterfaceEffects() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const cursor = cursorRef.current;
+    const context = canvas?.getContext("2d", { alpha: true });
+    if (!canvas || !cursor || !context) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reducedMotion;
+    const pointer = { x: innerWidth / 2, y: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2, vx: 0, vy: 0, active: false };
+    let width = 0, height = 0, dpr = 1, frame = 0, time = 0;
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = window.innerWidth; height = window.innerHeight;
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + "px"; canvas.style.height = height + "px";
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const draw = (animate: boolean) => {
+      context.clearRect(0, 0, width, height);
+      if (animate) {
+        pointer.x += (pointer.tx - pointer.x) * .14;
+        pointer.y += (pointer.ty - pointer.y) * .14;
+        pointer.vx *= .88; pointer.vy *= .88; time += .012;
+      }
+      const gap = Math.max(34, Math.min(56, width / 24));
+      const rows = Math.ceil(height / gap);
+      for (let row = 0; row <= rows; row++) {
+        const baseY = row * gap;
+        context.beginPath();
+        for (let x = 0; x <= width + 2; x += 22) {
+          const wave = animate ? Math.sin(x / 145 + row * .42 + time) * 2.2 : 0;
+          const dx = x - pointer.x, dy = baseY - pointer.y;
+          const influence = animate && pointer.active ? Math.exp(-(dx * dx + dy * dy) / 26000) : 0;
+          const bend = influence * (Math.sin(Math.hypot(dx, dy) / 24 - time * 3) * 25 + pointer.vy * .06);
+          const y = baseY + wave + bend;
+          if (x === 0) context.moveTo(x, y); else context.lineTo(x, y);
+        }
+        context.strokeStyle = row % 5 === 0 ? "rgba(82, 157, 48, .17)" : "rgba(17, 18, 15, .065)";
+        context.lineWidth = row % 5 === 0 ? 1 : .65;
+        context.stroke();
+      }
+      if (animate && pointer.active) {
+        const glow = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 190);
+        glow.addColorStop(0, "rgba(140,255,85,.11)"); glow.addColorStop(1, "rgba(140,255,85,0)");
+        context.fillStyle = glow; context.fillRect(pointer.x - 190, pointer.y - 190, 380, 380);
+      }
+      if (finePointer) cursor.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0) translate(-50%, -50%)`;
+      if (animate) frame = requestAnimationFrame(() => draw(true));
+    };
+    const onMove = (event: PointerEvent) => {
+      pointer.vx = event.clientX - pointer.tx; pointer.vy = event.clientY - pointer.ty;
+      pointer.tx = event.clientX; pointer.ty = event.clientY; pointer.active = true;
+      cursor.classList.add("is-visible");
+    };
+    const onOver = (event: PointerEvent) => {
+      if (!finePointer) return;
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>("a, button, [data-cursor-label]");
+      cursor.dataset.label = target?.dataset.cursorLabel || (target ? "OPEN" : "MOVE");
+      cursor.classList.toggle("is-active", Boolean(target));
+    };
+    const onLeave = () => { pointer.active = false; cursor.classList.remove("is-visible", "is-active"); };
+    resize(); draw(!reducedMotion);
+    window.addEventListener("resize", resize, { passive: true });
+    if (finePointer) {
+      document.body.classList.add("has-pointer-orbit");
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.addEventListener("pointerover", onOver, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerover", onOver);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      document.body.classList.remove("has-pointer-orbit");
+    };
+  }, []);
+  return <><canvas ref={canvasRef} className="ambient-canvas" aria-hidden="true"/><div ref={cursorRef} className="pointer-orbit" data-label="MOVE" aria-hidden="true"/></>;
+}
+
 function ActivityMap({ days }: { days: string[] }) {
   const counts = new Map<string, number>();
   days.forEach(day => counts.set(day, (counts.get(day) || 0) + 1));
@@ -29,11 +112,12 @@ function ActivityMap({ days }: { days: string[] }) {
 
 function Landing({ onOpen }: { onOpen: () => void }) {
   return <>
+    <InterfaceEffects />
     <Header onOpen={onOpen} />
     <main>
       <section className="hero shell">
-        <div className="hero-copy"><div className="eyebrow">INDEPENDENT STUDY / 2026</div><h1><span>AI STUDY</span><em>BUDDY.</em></h1><div className="hero-intro"><p>Учебное пространство, где лекции превращаются в понимание. Материалы, вопросы и повторение — в одном ясном ритме.</p><div className="actions"><button className="btn" onClick={onOpen}>Начать подготовку <ArrowRight size={14} style={{display:"inline",marginLeft:8}} /></button><a className="link" href="#how">Смотреть процесс ↗</a></div></div></div>
-        <div className="hero-art" role="img" aria-label="Монохромная графическая композиция об учёбе и концентрации"><div className="hero-art-meta"><span>VISUAL NOTE / 001</span><span>FOCUS IS A PRACTICE</span></div><svg className="study-figure" viewBox="0 0 1200 600" role="presentation" aria-hidden="true"><defs><filter id="paper-grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .18"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter><linearGradient id="paper-light" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3f2ec"/><stop offset="1" stopColor="#b8b8b1"/></linearGradient></defs><rect width="1200" height="600" fill="url(#paper-light)"/><circle cx="842" cy="285" r="236" fill="#8cff55"/><path d="M0 495 258 414 397 427 516 376 657 405 795 359 962 404 1200 351V600H0Z" fill="#dad9d2"/><path d="M520 600c-5-101 12-193 50-251 32-49 90-77 152-83 43-59 115-75 175-40 59 34 85 105 67 169 34 26 52 68 47 112 76 41 117 97 131 193Z" fill="#111210"/><path d="M714 239c-10-66 18-126 77-151 68-29 153 5 174 76 14 48 0 91-25 122l-14 47-49-9-24-45-39 16-52-15-16-29-34 8-20-20 27-21Z" fill="#111210"/><path d="M868 297c19-20 35-26 57-21" fill="none" stroke="#e9e8e2" strokeWidth="6" opacity=".8"/><path d="M0 508h1200" stroke="#111210" strokeWidth="2"/><path d="M63 130h219M63 149h152" stroke="#111210" strokeWidth="7" opacity=".7"/><text x="64" y="105" fill="#111210" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="700" letterSpacing="4">STUDY / SESSION 01</text><text x="78" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">READ  /  ASK  /  RECALL</text><text x="1048" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">✳</text><rect width="1200" height="600" filter="url(#paper-grain)" opacity=".2"/></svg><div className="hero-art-stamp">01<br/><span>LEARN<br/>WITH FOCUS</span></div></div>
+        <div className="hero-copy"><div className="eyebrow">INDEPENDENT STUDY / 2026</div><h1><span>AI STUDY</span><em>BUDDY.</em></h1><div className="hero-intro"><p>Учебное пространство, где лекции превращаются в понимание. Материалы, вопросы и повторение — в одном ясном ритме.</p><div className="actions"><button className="btn" data-cursor-label="START" onClick={onOpen}>Начать подготовку <ArrowRight size={14} style={{display:"inline",marginLeft:8}} /></button><a className="link" href="#how">Смотреть процесс ↗</a></div></div></div>
+        <div className="hero-art" data-cursor-label="FOCUS" role="img" aria-label="Монохромная графическая композиция об учёбе и концентрации"><div className="hero-art-meta"><span>VISUAL NOTE / 001</span><span>FOCUS IS A PRACTICE</span></div><svg className="study-figure" viewBox="0 0 1200 600" role="presentation" aria-hidden="true"><defs><filter id="paper-grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .18"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter><linearGradient id="paper-light" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3f2ec"/><stop offset="1" stopColor="#b8b8b1"/></linearGradient></defs><rect width="1200" height="600" fill="url(#paper-light)"/><circle cx="842" cy="285" r="236" fill="#8cff55"/><path d="M0 495 258 414 397 427 516 376 657 405 795 359 962 404 1200 351V600H0Z" fill="#dad9d2"/><path d="M520 600c-5-101 12-193 50-251 32-49 90-77 152-83 43-59 115-75 175-40 59 34 85 105 67 169 34 26 52 68 47 112 76 41 117 97 131 193Z" fill="#111210"/><path d="M714 239c-10-66 18-126 77-151 68-29 153 5 174 76 14 48 0 91-25 122l-14 47-49-9-24-45-39 16-52-15-16-29-34 8-20-20 27-21Z" fill="#111210"/><path d="M868 297c19-20 35-26 57-21" fill="none" stroke="#e9e8e2" strokeWidth="6" opacity=".8"/><path d="M0 508h1200" stroke="#111210" strokeWidth="2"/><path d="M63 130h219M63 149h152" stroke="#111210" strokeWidth="7" opacity=".7"/><text x="64" y="105" fill="#111210" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="700" letterSpacing="4">STUDY / SESSION 01</text><text x="78" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">READ  /  ASK  /  RECALL</text><text x="1048" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">✳</text><rect width="1200" height="600" filter="url(#paper-grain)" opacity=".2"/></svg><div className="hero-art-stamp">01<br/><span>LEARN<br/>WITH FOCUS</span></div></div>
       </section>
       <section id="how" className="section shell"><div className="eyebrow">Один понятный процесс</div><h2>Меньше хаоса.<br />Больше ясности.</h2><div className="steps">
         {[["01","▤","Соберите материалы","Держите лекции каждого предмета в одном месте."],["02","✳","Спросите помощника","Разбирайте сложное с опорой на ваши конспекты."],["03","◉","Проверьте себя","Проходите тесты по темам из лекций."],["04","↗","Повторите главное","Увидьте ошибки и составьте план повторения."]].map(([n,s,t,d])=><div className="step" key={n}><div className="number">{n}</div><div className="symbol">{s}</div><h3>{t}</h3><p>{d}</p></div>)}
@@ -138,6 +222,7 @@ export default function Home() {
   };
   if (!opened) return <Landing onOpen={() => setOpened(true)} />;
   return <>
+    <InterfaceEffects />
     <Header workspace onOpen={() => {setSelected(null);setTab("materials");}} subjectName={subject?.name} />
     <div className="app">
     <main className="main">{!subject ? <>
@@ -145,7 +230,7 @@ export default function Home() {
       <div className="stats-strip"><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
       <ActivityMap days={activity}/>
       <div className="course-heading"><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span></div>
-      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" key={x.id} onClick={()=>openSubject(x.id)}><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3>{x.name}</h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
+      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-cursor-label="OPEN" key={x.id} onClick={()=>openSubject(x.id)}><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3>{x.name}</h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
       <div className="head"><div><div className="eyebrow">Учебное пространство</div><h1>{subject.name}</h1><p className="muted">{subject.lectures.length} материалов · {subject.attempts.length} попыток тестирования</p></div>{tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}>＋ Добавить лекцию</button>}</div>
       <div className="tabs">{([["materials","Материалы"],["chat","AI-помощник"],["quiz","Тест"],["progress","Прогресс"]] as [Tab,string][]).map(([key,label])=><button key={key} className={"tab "+(tab===key?"active":"")} onClick={()=>{setTab(key);setError("");}}>{label}</button>)}</div>
