@@ -26,7 +26,7 @@ function InterfaceEffects() {
     if (!preview) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reducedMotion;
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, active: false };
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, speed: 0, lastAt: 0, active: false };
     let frame = 0;
     const followPointer = () => {
       pointer.x += (pointer.tx - pointer.x) * .16;
@@ -36,13 +36,23 @@ function InterfaceEffects() {
       const width = 250, height = 306;
       const x = pointer.x + width + 34 > innerWidth ? pointer.x - width - 26 : pointer.x + 26;
       const y = pointer.y + height + 24 > innerHeight ? pointer.y - height - 24 : pointer.y + 24;
-      const angle = Math.max(-3.5, Math.min(3.5, pointer.vx * .025));
-      preview.style.transform = `translate3d(${Math.max(12, x)}px,${Math.max(12, y)}px,0) rotate(${angle}deg)`;
+      const angle = Math.max(-9, Math.min(9, pointer.vx * .11));
+      const lean = Math.max(-7, Math.min(7, pointer.vy * .08));
+      preview.style.setProperty("--pointer-tilt", `${angle}deg`);
+      preview.style.setProperty("--pointer-lean", `${lean}deg`);
+      preview.style.setProperty("--pointer-speed", String(Math.min(1, pointer.speed)));
+      preview.style.setProperty("--peek-x", `${Math.max(12, Math.min(innerWidth - width - 12, x))}px`);
+      preview.style.setProperty("--peek-y", `${Math.max(12, Math.min(innerHeight - height - 12, y))}px`);
       if (Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > .35) frame = requestAnimationFrame(followPointer);
       else frame = 0;
     };
     const onMove = (event: PointerEvent) => {
-      pointer.vx = event.clientX - pointer.tx; pointer.vy = event.clientY - pointer.ty;
+      const now = performance.now();
+      const elapsed = Math.max(8, now - (pointer.lastAt || now));
+      pointer.vx = (event.clientX - pointer.tx) * 16 / elapsed;
+      pointer.vy = (event.clientY - pointer.ty) * 16 / elapsed;
+      pointer.speed = Math.hypot(pointer.vx, pointer.vy) / 24;
+      pointer.lastAt = now;
       pointer.tx = event.clientX; pointer.ty = event.clientY;
       if (pointer.active && !frame) frame = requestAnimationFrame(followPointer);
     };
@@ -54,9 +64,14 @@ function InterfaceEffects() {
       const title = preview.querySelector<HTMLElement>("[data-preview-title]");
       const code = preview.querySelector<HTMLElement>("[data-preview-code]");
       const detail = preview.querySelector<HTMLElement>("[data-preview-detail]");
-      if (title) title.textContent = target.dataset.previewTitle || "Предмет";
+      if (title && title.textContent !== (target.dataset.previewTitle || "Предмет")) {
+        title.textContent = target.dataset.previewTitle || "Предмет";
+        preview.classList.remove("is-switching");
+        requestAnimationFrame(() => preview.classList.add("is-switching"));
+      }
       if (code) code.textContent = target.dataset.previewCode || "01";
       if (detail) detail.textContent = target.dataset.previewDetail || "МАТЕРИАЛЫ · ТЕСТЫ";
+      preview.style.setProperty("--subject-index", `"${target.dataset.previewCode || "01"}"`);
       preview.classList.add("is-visible");
       if (!frame) frame = requestAnimationFrame(followPointer);
     };
@@ -87,7 +102,7 @@ function InterfaceEffects() {
       revealObserver?.disconnect();
     };
   }, []);
-  return <div ref={previewRef} className="subject-peek" aria-hidden="true"><div className="subject-peek-top"><span>STUDY INDEX</span><span data-preview-code>01</span></div><div className="subject-peek-symbol">✳</div><div className="subject-peek-copy"><span>SUBJECT / NOTE</span><strong data-preview-title>Биология</strong><small data-preview-detail>МАТЕРИАЛЫ · ТЕСТЫ</small></div><div className="subject-peek-rule"/></div>;
+  return <div ref={previewRef} className="subject-peek" aria-hidden="true"><div className="peek-paper peek-paper-back"/><div className="peek-paper peek-paper-mid"/><div className="subject-peek-face"><div className="subject-peek-top"><span>STUDY INDEX</span><span data-preview-code>01</span></div><div className="subject-peek-art"><i/><i/><i/><b>✳</b><span>FIELD NOTES<br/>/ 2026</span></div><div className="subject-peek-copy"><span>SUBJECT / NOTE</span><strong data-preview-title>Биология</strong><small data-preview-detail>МАТЕРИАЛЫ · ТЕСТЫ</small></div><div className="subject-peek-rule"/></div></div>;
 }
 
 function StudyCardStack({ className, stackRef }: { className: string; stackRef?: RefObject<HTMLDivElement | null> }) {
