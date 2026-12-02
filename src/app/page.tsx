@@ -94,7 +94,7 @@ function CursorInk() {
     };
     const addDab = (x: number, y: number, dx: number, dy: number) => {
       const speed = Math.min(1, Math.hypot(dx, dy) / 42);
-      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .8, width: (22 + speed * 42) * (1 + speed * .75) * 2.2, height: (22 + speed * 42) * .52 * 2.2 });
+      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .8, width: (22 + speed * 42) * (1 + speed * .75) * 8.8, height: (22 + speed * 42) * .52 * 8.8 });
       if (pending.length > 180) pending.splice(0, pending.length - 180);
       energy = 1;
     };
@@ -131,7 +131,7 @@ function CursorInk() {
       if (innerWidth !== previousWidth || innerHeight !== previousHeight) resize();
       context.setTransform(scale, 0, 0, scale, 0, 0);
       context.globalCompositeOperation = "destination-out";
-      context.globalAlpha = 1 - Math.exp(-dt / 430);
+      context.globalAlpha = 1 - Math.exp(-dt / 95);
       context.fillStyle = "#000";
       context.fillRect(0, 0, innerWidth, innerHeight);
       context.globalCompositeOperation = "screen";
@@ -144,10 +144,10 @@ function CursorInk() {
         context.drawImage(sprite, -dab.width / 2, -dab.height / 2, dab.width, dab.height);
       }
       pending.length = 0;
-      energy *= Math.exp(-dt / 430);
+      energy *= Math.exp(-dt / 95);
       context.globalCompositeOperation = "source-over";
       context.globalAlpha = 1;
-      if (energy > .004 || pending.length) frame = requestAnimationFrame(draw);
+      if (energy > .025 || pending.length) frame = requestAnimationFrame(draw);
       else { context.clearRect(0, 0, innerWidth, innerHeight); lastFrame = 0; }
     }
     resize();
@@ -180,9 +180,17 @@ function CursorInk() {
 
 function InterfaceEffects() {
   const activeCardRef = useRef<HTMLElement | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reducedMotion;
+    const hidePreview = () => {
+      const preview = previewRef.current;
+      if (!preview) return;
+      preview.classList.remove("is-visible");
+      preview.classList.add("is-burning");
+      window.setTimeout(() => preview.classList.remove("is-burning"), 220);
+    };
     const onOver = (event: PointerEvent) => {
       if (!finePointer) return;
       const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(".subject-card");
@@ -190,8 +198,37 @@ function InterfaceEffects() {
       activeCardRef.current?.classList.remove("is-hovered");
       activeCardRef.current = target;
       target?.classList.add("is-hovered");
+      const preview = previewRef.current;
+      if (!target || !preview) { hidePreview(); return; }
+      const artwork = target.querySelector<HTMLElement>(".subject-card-art");
+      const title = target.querySelector<HTMLElement>("h3");
+      const index = target.querySelector<HTMLElement>(".course-index strong");
+      const artCopy = artwork?.cloneNode(true) as HTMLElement | undefined;
+      const heading = document.createElement("strong");
+      heading.className = "subject-preview-title";
+      heading.textContent = title?.textContent?.trim() || "Предмет";
+      const label = document.createElement("span");
+      label.className = "subject-preview-index";
+      label.textContent = `STUDY FIELD / ${index?.textContent?.trim() || "01"}`;
+      preview.classList.remove("is-visible", "is-burning");
+      void preview.offsetWidth;
+      preview.replaceChildren(...[artCopy, label, heading].filter((node): node is Node => Boolean(node)));
+      preview.dataset.art = artwork?.querySelector("svg")?.getAttribute("class") || "art-general";
+      requestAnimationFrame(() => preview.classList.add("is-visible"));
     };
-    const onLeave = () => { activeCardRef.current?.classList.remove("is-hovered"); activeCardRef.current = null; };
+    const onMove = (event: PointerEvent) => {
+      const preview = previewRef.current;
+      if (!preview || !activeCardRef.current) return;
+      const left = Math.min(event.clientX + 28, innerWidth - 350);
+      const top = Math.min(event.clientY + 24, innerHeight - 245);
+      preview.style.left = `${Math.max(14, left)}px`;
+      preview.style.top = `${Math.max(14, top)}px`;
+    };
+    const onLeave = () => {
+      activeCardRef.current?.classList.remove("is-hovered");
+      activeCardRef.current = null;
+      hidePreview();
+    };
     document.body.classList.add("has-reveal-motion");
     const revealTargets = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
     const revealObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
@@ -206,10 +243,12 @@ function InterfaceEffects() {
     else revealTargets.forEach(target => target.classList.add("is-revealed"));
     if (finePointer) {
       document.addEventListener("pointerover", onOver, { passive: true });
+      document.addEventListener("pointermove", onMove, { passive: true });
       document.documentElement.addEventListener("pointerleave", onLeave);
     }
     return () => {
       document.removeEventListener("pointerover", onOver);
+      document.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       document.body.classList.remove("has-reveal-motion");
       revealObserver?.disconnect();
@@ -395,6 +434,7 @@ export default function Home() {
     {introVisible&&<IntroSequence exiting={introExiting} onSkip={skipIntro}/>}
     <Header workspace onOpen={() => {setSelected(null);setTab("materials");}} subjectName={subject?.name} />
     <div className="app">
+    {!subject && <div className="subject-hover-preview" ref={previewRef} aria-hidden="true" />}
     <main className="main">{!subject ? <>
       <div className="workspace-hero" data-reveal><div><div className="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО <span className="hero-index">/ 01</span></div><h1>Мои<br/><em>предметы.</em></h1><p className="muted">Место, где лекции превращаются в понимание. Выберите тему, с которой продолжим.</p></div><div className="workspace-aside"><span className="aside-index">ВАША БИБЛИОТЕКА</span><strong>{String(subjects.length).padStart(2,"0")}<small> направлений</small></strong><button className="btn" onClick={()=>setModal("subject")}>＋ Добавить предмет</button></div></div>
       <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>

@@ -494,6 +494,34 @@ body { isolation:isolate; background:#000; }
 .subject-card:hover .subject-card-art .art-index,.subject-card.is-hovered .subject-card-art .art-index { opacity:1; transform:translateY(0); transition-delay:.16s; }
 .subject-card h3 span { display:inline; clip-path:none; transform:none; }
 .subject-card:hover .course-arrow,.subject-card.is-hovered .course-arrow { transform:translate(5px,-5px); transition:transform .35s cubic-bezier(.2,.8,.2,1); }
+.subject-card h3 { min-width:0; white-space:nowrap; }
+.subject-card h3 span { white-space:nowrap; }
+.subject-card p { white-space:nowrap; }
+.subject-hover-preview { position:fixed; z-index:30; width:min(320px,calc(100vw - 28px)); height:220px; overflow:hidden; pointer-events:none; opacity:0; visibility:hidden; transform:translate3d(0,12px,0) scale(.96); transform-origin:top left; background:#10110e; border:1px solid #d5d3c4; box-shadow:0 24px 80px #000b; transition:opacity .2s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility .2s; }
+.subject-hover-preview.is-visible { opacity:1; visibility:visible; transform:translate3d(0,0,0) scale(1); }
+.subject-hover-preview.is-burning { opacity:0; visibility:visible; transform:translate3d(0,-5px,0) scale(.985); transition:opacity .18s ease,transform .22s ease,visibility 0s; }
+.subject-hover-preview .subject-card-art { position:absolute; inset:0; display:block; min-height:0; background:#151613; }
+.subject-hover-preview .subject-artwork { display:block; width:100%; height:100%; min-height:0; filter:brightness(.85) saturate(.9); transform:scale(1.025); }
+.subject-hover-preview .subject-card-art::before { content:""; position:absolute; z-index:1; inset:0; opacity:.2; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E"); mix-blend-mode:soft-light; }
+.subject-hover-preview .subject-card-art::after { content:""; position:absolute; z-index:2; inset:0; opacity:.96; background:repeating-linear-gradient(0deg,#080908 0 2px,transparent 2px 5px),linear-gradient(135deg,#c6f36b55,#080908 78%); clip-path:polygon(0 0,100% 0,100% 100%,0 100%); transition:clip-path .82s cubic-bezier(.18,.7,.25,1),opacity .65s ease; }
+.subject-hover-preview.is-visible .subject-card-art::after { opacity:0; clip-path:polygon(0 100%,100% 100%,100% 100%,0 100%); }
+.subject-hover-preview.is-burning .subject-card-art::after { opacity:1; clip-path:polygon(0 0,100% 0,100% 100%,0 100%); transition-duration:.2s; }
+.subject-preview-index,.subject-preview-title { position:absolute; z-index:4; left:22px; right:22px; color:#f1f0e9; }
+.subject-preview-index { top:19px; font:10px/1 Impact,"Arial Narrow",sans-serif; letter-spacing:.14em; color:#d5d3c4; opacity:0; transform:translateY(-5px); transition:opacity .28s ease,transform .38s ease; }
+.subject-preview-title { bottom:19px; font:clamp(28px,4vw,42px)/.95 Impact,"Arial Narrow",sans-serif; letter-spacing:-.01em; text-shadow:0 2px 18px #000c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transform:translateY(9px); transition:opacity .38s ease,transform .48s cubic-bezier(.2,.8,.2,1); }
+.subject-hover-preview.is-visible .subject-preview-index,.subject-hover-preview.is-visible .subject-preview-title { opacity:1; transform:translateY(0); transition-delay:.16s; }
+.subject-hover-preview.is-burning .subject-preview-index,.subject-hover-preview.is-burning .subject-preview-title { opacity:0; transform:translateY(-4px); transition-duration:.12s; transition-delay:0s; }
+.subject-hover-preview[data-art*="art-biology"] { --subject-tone:#9bbf79; }
+.subject-hover-preview[data-art*="art-math"] { --subject-tone:#c9b979; }
+.subject-hover-preview[data-art*="art-physics"] { --subject-tone:#79afc4; }
+.subject-hover-preview[data-art*="art-chemistry"] { --subject-tone:#db8958; }
+.subject-hover-preview[data-art*="art-history"] { --subject-tone:#c6a579; }
+.subject-hover-preview[data-art*="art-literature"] { --subject-tone:#c47f77; }
+.subject-hover-preview[data-art*="art-informatics"] { --subject-tone:#9acb74; }
+.subject-hover-preview[data-art*="art-geography"] { --subject-tone:#72ad91; }
+.subject-hover-preview[data-art*="art-economics"] { --subject-tone:#d69b58; }
+.subject-hover-preview[data-art*="art-psychology"] { --subject-tone:#bf85a3; }
+.subject-hover-preview .subject-preview-index { color:var(--subject-tone,#c6f36b); }
 .subject-artwork { transition:filter .35s,transform .9s cubic-bezier(.2,.8,.2,1); }
 .art-ground { fill:#d9d8d1; }
 .art-grain-lines { fill:none; stroke:#10110e; stroke-width:.6; opacity:.12; }
