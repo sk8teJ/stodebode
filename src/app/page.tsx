@@ -254,7 +254,7 @@ function InterfaceEffects() {
       revealObserver?.disconnect();
     };
   }, []);
-  return null;
+  return <div className="subject-hover-preview" ref={previewRef} aria-hidden="true" />;
 }
 
 function StudyCardStack({ className, stackRef }: { className: string; stackRef?: RefObject<HTMLDivElement | null> }) {
@@ -434,7 +434,6 @@ export default function Home() {
     {introVisible&&<IntroSequence exiting={introExiting} onSkip={skipIntro}/>}
     <Header workspace onOpen={() => {setSelected(null);setTab("materials");}} subjectName={subject?.name} />
     <div className="app">
-    {!subject && <div className="subject-hover-preview" ref={previewRef} aria-hidden="true" />}
     <main className="main">{!subject ? <>
       <div className="workspace-hero" data-reveal><div><div className="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО <span className="hero-index">/ 01</span></div><h1>Мои<br/><em>предметы.</em></h1><p className="muted">Место, где лекции превращаются в понимание. Выберите тему, с которой продолжим.</p></div><div className="workspace-aside"><span className="aside-index">ВАША БИБЛИОТЕКА</span><strong>{String(subjects.length).padStart(2,"0")}<small> направлений</small></strong><button className="btn" onClick={()=>setModal("subject")}>＋ Добавить предмет</button></div></div>
       <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
