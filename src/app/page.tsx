@@ -80,9 +80,12 @@ function CursorInk() {
     spriteContext.fillStyle = glow;
     spriteContext.fillRect(0, 0, 128, 128);
     const resize = () => {
+      // Match the previously approved canvas resolution and coordinate space.
       scale = Math.min(.55, 900 / Math.max(innerWidth, innerHeight), devicePixelRatio || 1);
       canvas.width = Math.round(innerWidth * scale);
       canvas.height = Math.round(innerHeight * scale);
+      canvas.style.width = `${innerWidth}px`;
+      canvas.style.height = `${innerHeight}px`;
       context.setTransform(scale, 0, 0, scale, 0, 0);
       previousWidth = innerWidth;
       previousHeight = innerHeight;
@@ -91,22 +94,25 @@ function CursorInk() {
     };
     const addDab = (x: number, y: number, dx: number, dy: number) => {
       const speed = Math.min(1, Math.hypot(dx, dy) / 42);
-      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .8, width: 44 + speed * 42, height: 23 + speed * 18 });
+      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .8, width: (22 + speed * 42) * (1 + speed * .75) * 2.2, height: (22 + speed * 42) * .52 * 2.2 });
       if (pending.length > 180) pending.splice(0, pending.length - 180);
       energy = 1;
     };
     const move = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
-      const dx = pointer.lastX < 0 ? 0 : event.clientX - pointer.lastX;
-      const dy = pointer.lastY < 0 ? 0 : event.clientY - pointer.lastY;
+      const bounds = canvas.getBoundingClientRect();
+      const x = event.clientX - bounds.left;
+      const y = event.clientY - bounds.top;
+      const dx = pointer.lastX < 0 ? 0 : x - pointer.lastX;
+      const dy = pointer.lastY < 0 ? 0 : y - pointer.lastY;
       const distance = Math.hypot(dx, dy);
       const steps = Math.min(16, Math.ceil(distance / 13));
       for (let index = 1; index <= steps; index++) {
         const ratio = index / steps;
-        addDab(pointer.lastX < 0 ? event.clientX : pointer.lastX + dx * ratio, pointer.lastY < 0 ? event.clientY : pointer.lastY + dy * ratio, dx, dy);
+        addDab(pointer.lastX < 0 ? x : pointer.lastX + dx * ratio, pointer.lastY < 0 ? y : pointer.lastY + dy * ratio, dx, dy);
       }
-      pointer.lastX = pointer.x = event.clientX;
-      pointer.lastY = pointer.y = event.clientY;
+      pointer.lastX = pointer.x = x;
+      pointer.lastY = pointer.y = y;
       pointer.active = true;
       if (!frame) frame = requestAnimationFrame(draw);
     };
@@ -134,9 +140,8 @@ function CursorInk() {
         context.setTransform(scale, 0, 0, scale, 0, 0);
         context.translate(dab.x, dab.y);
         context.rotate(dab.angle);
-        context.filter = "blur(12px)";
-        context.drawImage(sprite, -dab.width / 2, -dab.height / 2, dab.width, dab.height);
         context.filter = "none";
+        context.drawImage(sprite, -dab.width / 2, -dab.height / 2, dab.width, dab.height);
       }
       pending.length = 0;
       energy *= Math.exp(-dt / 430);
