@@ -80,7 +80,7 @@ function CursorInk() {
     spriteContext.fillStyle = glow;
     spriteContext.fillRect(0, 0, 128, 128);
     const resize = () => {
-      scale = Math.min(.42, 760 / Math.max(innerWidth, innerHeight), devicePixelRatio || 1);
+      scale = Math.min(.55, 900 / Math.max(innerWidth, innerHeight), devicePixelRatio || 1);
       canvas.width = Math.round(innerWidth * scale);
       canvas.height = Math.round(innerHeight * scale);
       context.setTransform(scale, 0, 0, scale, 0, 0);
@@ -91,8 +91,8 @@ function CursorInk() {
     };
     const addDab = (x: number, y: number, dx: number, dy: number) => {
       const speed = Math.min(1, Math.hypot(dx, dy) / 42);
-      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .58 + speed * .3, width: 70 + speed * 45, height: 46 + speed * 16 });
-      if (pending.length > 48) pending.splice(0, pending.length - 48);
+      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .8, width: 44 + speed * 42, height: 23 + speed * 18 });
+      if (pending.length > 180) pending.splice(0, pending.length - 180);
       energy = 1;
     };
     const move = (event: PointerEvent) => {
@@ -100,7 +100,7 @@ function CursorInk() {
       const dx = pointer.lastX < 0 ? 0 : event.clientX - pointer.lastX;
       const dy = pointer.lastY < 0 ? 0 : event.clientY - pointer.lastY;
       const distance = Math.hypot(dx, dy);
-      const steps = Math.min(8, Math.ceil(distance / 22));
+      const steps = Math.min(16, Math.ceil(distance / 13));
       for (let index = 1; index <= steps; index++) {
         const ratio = index / steps;
         addDab(pointer.lastX < 0 ? event.clientX : pointer.lastX + dx * ratio, pointer.lastY < 0 ? event.clientY : pointer.lastY + dy * ratio, dx, dy);
@@ -130,13 +130,13 @@ function CursorInk() {
       context.fillRect(0, 0, innerWidth, innerHeight);
       context.globalCompositeOperation = "screen";
       for (const dab of pending) {
-        const cosine = Math.cos(dab.angle);
-        const sine = Math.sin(dab.angle);
-        const halfWidth = dab.width / 2;
-        const halfHeight = dab.height / 2;
         context.globalAlpha = dab.alpha;
-        context.setTransform(scale * cosine, scale * sine, -scale * sine, scale * cosine, scale * dab.x, scale * dab.y);
-        context.drawImage(sprite, -halfWidth, -halfHeight, dab.width, dab.height);
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+        context.translate(dab.x, dab.y);
+        context.rotate(dab.angle);
+        context.filter = "blur(12px)";
+        context.drawImage(sprite, -dab.width / 2, -dab.height / 2, dab.width, dab.height);
+        context.filter = "none";
       }
       pending.length = 0;
       energy *= Math.exp(-dt / 430);
