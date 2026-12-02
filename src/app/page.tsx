@@ -19,63 +19,150 @@ function Header({ onOpen, onSection, workspace = false, subjectName }: { onOpen:
   return <header className={"header shell"+(workspace?" workspace-header":"")}><Link className="logo" href="/"><span className="mark">✳</span><span>AI STUDY BUDDY</span></Link>{workspace ? <><nav className="nav workspace-nav"><button className={!subjectName?"current":""} onClick={onOpen}>ПРЕДМЕТЫ</button>{subjectName&&<span className="nav-current">{subjectName}</span>}</nav><span className="workspace-caption">LEARN / WITH FOCUS</span></> : <nav className="nav"><a href="#how" onClick={onSection ? e => {e.preventDefault();onSection("how");} : undefined}>ПРОЦЕСС</a><a href="#workspace" onClick={onSection ? e => {e.preventDefault();onSection("workspace");} : undefined}>ВОЗМОЖНОСТИ</a><button className="btn" onClick={onOpen}>ОТКРЫТЬ ПРОСТРАНСТВО ↗</button></nav>}</header>;
 }
 
-function InterfaceEffects() {
-  const previewRef = useRef<HTMLDivElement>(null);
+type SubjectArtKind = "biology" | "math" | "physics" | "chemistry" | "history" | "literature" | "informatics" | "geography" | "economics" | "psychology" | "general";
+function subjectArtKind(id: string, name: string): SubjectArtKind {
+  const key = `${id} ${name}`.toLowerCase();
+  if (/biology|биолог/.test(key)) return "biology";
+  if (/mathemat|math|математ/.test(key)) return "math";
+  if (/physics|физик/.test(key)) return "physics";
+  if (/chemistry|хими/.test(key)) return "chemistry";
+  if (/history|истори/.test(key)) return "history";
+  if (/literature|литератур/.test(key)) return "literature";
+  if (/informatics|информат|программ|код/.test(key)) return "informatics";
+  if (/geography|географ/.test(key)) return "geography";
+  if (/econom|эконом|финанс/.test(key)) return "economics";
+  if (/psychology|психолог/.test(key)) return "psychology";
+  return "general";
+}
+
+function SubjectArtwork({ id, name }: { id: string; name: string }) {
+  const kind = subjectArtKind(id, name);
+  return <svg className={`subject-artwork art-${kind}`} viewBox="0 0 220 140" aria-hidden="true">
+    <rect className="art-ground" width="220" height="140"/>
+    <path className="art-grain-lines" d="M0 24h220M0 116h220M24 0v140M196 0v140"/>
+    {kind === "biology" && <><path className="art-ink" d="M66 31c18-14 54-13 72 3 21 18 20 52 3 70-18 20-59 17-78-1-18-17-16-55 3-72Z"/><circle className="art-accent" cx="111" cy="69" r="18"/><circle className="art-ink-fill" cx="111" cy="69" r="6"/><path className="art-accent-line" d="m61 55-17-9m100 48 18 13M91 32l-2-13m36 93 4 14"/><circle className="art-accent-fill" cx="73" cy="86" r="4"/><circle className="art-accent-fill" cx="144" cy="50" r="5"/></>}
+    {kind === "math" && <><path className="art-grid" d="M53 28v84M81 28v84M109 28v84M137 28v84M165 28v84M42 42h136M42 70h136M42 98h136"/><path className="art-accent-line" d="M48 101c23 0 21-55 46-55s19 46 43 46 19-28 37-41"/><path className="art-ink-line" d="M43 70h136M110 27v86"/><circle className="art-accent-fill" cx="137" cy="92" r="5"/></>}
+    {kind === "physics" && <><ellipse className="art-ink" cx="110" cy="70" rx="68" ry="25" transform="rotate(-28 110 70)"/><ellipse className="art-accent-line" cx="110" cy="70" rx="68" ry="25" transform="rotate(28 110 70)"/><circle className="art-accent-fill" cx="110" cy="70" r="13"/><circle className="art-ink-fill" cx="163" cy="44" r="7"/><circle className="art-accent-fill" cx="57" cy="90" r="5"/></>}
+    {kind === "chemistry" && <><path className="art-ink-line" d="m63 48 42-19 44 24-5 47-44 17-42-25 5-44Zm42-19v41m44-17-44 17m0 0-5 47"/><circle className="art-accent-fill" cx="63" cy="48" r="8"/><circle className="art-accent-fill" cx="105" cy="29" r="8"/><circle className="art-ink-fill" cx="149" cy="53" r="8"/><circle className="art-accent-fill" cx="144" cy="100" r="8"/><circle className="art-ink-fill" cx="100" cy="117" r="8"/></>}
+    {kind === "history" && <><path className="art-ink-fill" d="M49 105V60a61 61 0 0 1 122 0v45h-15V62a46 46 0 0 0-92 0v43Z"/><path className="art-accent" d="M73 105V69a37 37 0 0 1 74 0v36M55 108h108M65 117h88"/><path className="art-accent-line" d="M110 39v50M93 55h34"/><circle className="art-accent-fill" cx="110" cy="55" r="5"/></>}
+    {kind === "literature" && <><path className="art-ink" d="M45 41c24-7 45-3 65 11v62c-18-14-42-19-65-12V41Zm130 0c-24-7-45-3-65 11v62c18-14 42-19 65-12V41Z"/><path className="art-accent-line" d="M57 55c14-3 27-1 39 5m-39 9c14-3 27-1 39 5m-39 9c12-2 23 0 34 5m32-28c12-6 25-8 39-5m-39 19c12-6 25-8 39-5m-39 19c11-5 22-7 34-5"/><path className="art-ink-line" d="M110 52v62"/></>}
+    {kind === "informatics" && <><rect className="art-ink-fill" x="48" y="27" width="124" height="86" rx="2"/><path className="art-accent-line" d="m89 52-17 17 17 17m42-34 17 17-17 17m-11-25-14 31"/><path className="art-muted-line" d="M58 39h104"/><circle className="art-accent-fill" cx="62" cy="33" r="2"/><circle className="art-muted-fill" cx="70" cy="33" r="2"/></>}
+    {kind === "geography" && <><circle className="art-ink" cx="110" cy="70" r="48"/><ellipse className="art-accent-line" cx="110" cy="70" rx="22" ry="48"/><path className="art-accent-line" d="M64 70h92M73 47h74M73 93h74"/><path className="art-accent-fill" d="m83 45 12 4 4 12-9 7 3 9-12 8-8-12 4-16Zm43 25 14-7 10 5-4 14-12 6-7-8Z"/></>}
+    {kind === "economics" && <><path className="art-grid" d="M51 34v74h121M61 94h18V76H61Zm29 0h18V59H90Zm29 0h18V44h-18Zm29 0h18V32h-18Z"/><path className="art-accent-line" d="m59 81 35-20 27 9 43-34"/><circle className="art-accent-fill" cx="164" cy="36" r="5"/><path className="art-ink-line" d="M62 112h106"/></>}
+    {kind === "psychology" && <><path className="art-ink-fill" d="M120 28c-26 0-45 19-45 45 0 14 6 25 16 33v19h43v-19c11-8 17-20 17-34 0-25-13-44-31-44Zm-29 89h53v12H91Z"/><path className="art-accent-line" d="M110 39v68m0-47-17-9m17 25 18-11m-18 28-17-10m17-5 18 11"/><circle className="art-accent-fill" cx="93" cy="60" r="4"/><circle className="art-accent-fill" cx="128" cy="64" r="4"/><circle className="art-accent-fill" cx="94" cy="83" r="4"/><circle className="art-accent-fill" cx="129" cy="96" r="4"/></>}
+    {kind === "general" && <><circle className="art-ink" cx="110" cy="70" r="48"/><path className="art-accent-line" d="M110 22v96M62 70h96m-82-34 68 68m0-68-68 68"/><path className="art-accent-fill" d="m110 42 9 19 21 3-15 14 4 21-19-10-19 10 4-21-15-14 21-3Z"/></>}
+  </svg>;
+}
+
+function CursorInk() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const preview = previewRef.current;
-    if (!preview) return;
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d", { alpha: true });
+    if (!canvas || !context || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    type Mark = { x: number; y: number; angle: number; speed: number; born: number; size: number };
+    const marks: Mark[] = [];
+    const pointer = { x: -1, y: -1, lastX: -1, lastY: -1, lastAt: 0, scroll: window.scrollY, active: false };
+    let frame = 0;
+    let scale = 1;
+    const resize = () => {
+      scale = Math.min(.55, 900 / Math.max(innerWidth, innerHeight), devicePixelRatio || 1);
+      canvas.width = Math.round(innerWidth * scale);
+      canvas.height = Math.round(innerHeight * scale);
+      canvas.style.width = `${innerWidth}px`;
+      canvas.style.height = `${innerHeight}px`;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+    };
+    const addMark = (x: number, y: number, dx: number, dy: number, now: number) => {
+      const speed = Math.min(1, Math.hypot(dx, dy) / 42);
+      marks.push({ x, y, angle: Math.atan2(dy, dx), speed, born: now, size: 22 + speed * 42 });
+      if (marks.length > 180) marks.splice(0, marks.length - 180);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const now = performance.now();
+      const dx = pointer.lastX < 0 ? 0 : event.clientX - pointer.lastX;
+      const dy = pointer.lastY < 0 ? 0 : event.clientY - pointer.lastY;
+      const distance = Math.hypot(dx, dy);
+      const steps = Math.min(16, Math.ceil(distance / 13));
+      for (let index = 1; index <= steps; index++) {
+        const ratio = index / steps;
+        addMark(pointer.lastX < 0 ? event.clientX : pointer.lastX + dx * ratio, pointer.lastY < 0 ? event.clientY : pointer.lastY + dy * ratio, dx, dy, now - (steps - index) * 5);
+      }
+      pointer.lastX = pointer.x = event.clientX;
+      pointer.lastY = pointer.y = event.clientY;
+      pointer.lastAt = now;
+      pointer.active = true;
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+    const leave = () => { pointer.active = false; };
+    const onScroll = () => {
+      if (!pointer.active || pointer.x < 0) return;
+      const now = performance.now();
+      const delta = scrollY - pointer.scroll;
+      pointer.scroll = scrollY;
+      if (Number.isFinite(delta) && Math.abs(delta) > 1) addMark(pointer.x, pointer.y, 0, Math.max(-42, Math.min(42, delta * .14)), now);
+      if (!frame && marks.length) frame = requestAnimationFrame(draw);
+    };
+    function draw(now: number) {
+      frame = 0;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.clearRect(0, 0, innerWidth, innerHeight);
+      context.globalCompositeOperation = "screen";
+      for (let index = marks.length - 1; index >= 0; index--) {
+        const mark = marks[index];
+        const age = now - mark.born;
+        if (age > 1250) { marks.splice(index, 1); continue; }
+        const fade = Math.pow(1 - age / 1250, 2.1);
+        const stretch = 1 + mark.speed * .75;
+        context.save();
+        context.translate(mark.x, mark.y);
+        context.rotate(mark.angle);
+        context.filter = `blur(${12 + mark.size * .26}px)`;
+        const glow = context.createRadialGradient(0, 0, 1, 0, 0, mark.size * stretch);
+        glow.addColorStop(0, `rgba(226,247,189,${.24 * fade})`);
+        glow.addColorStop(.24, `rgba(198,243,107,${.14 * fade})`);
+        glow.addColorStop(1, "rgba(198,243,107,0)");
+        context.fillStyle = glow;
+        context.beginPath();
+        context.ellipse(0, 0, mark.size * stretch, mark.size * .52, 0, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
+      context.filter = "none";
+      context.globalCompositeOperation = "source-over";
+      if (marks.length) frame = requestAnimationFrame(draw);
+    }
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerleave", leave, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerleave", leave);
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return <canvas ref={canvasRef} className="cursor-ink" aria-hidden="true"/>;
+}
+
+function InterfaceEffects() {
+  const activeCardRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reducedMotion;
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, speed: 0, lastAt: 0, active: false };
-    let frame = 0;
-    const followPointer = () => {
-      pointer.x += (pointer.tx - pointer.x) * .16;
-      pointer.y += (pointer.ty - pointer.y) * .16;
-      pointer.vx += ((pointer.tx - pointer.x) - pointer.vx) * .12;
-      pointer.vy += ((pointer.ty - pointer.y) - pointer.vy) * .12;
-      const width = 250, height = 306;
-      const x = pointer.x + width + 34 > innerWidth ? pointer.x - width - 26 : pointer.x + 26;
-      const y = pointer.y + height + 24 > innerHeight ? pointer.y - height - 24 : pointer.y + 24;
-      const angle = Math.max(-9, Math.min(9, pointer.vx * .11));
-      const lean = Math.max(-7, Math.min(7, pointer.vy * .08));
-      preview.style.setProperty("--pointer-tilt", `${angle}deg`);
-      preview.style.setProperty("--pointer-lean", `${lean}deg`);
-      preview.style.setProperty("--pointer-speed", String(Math.min(1, pointer.speed)));
-      preview.style.setProperty("--peek-x", `${Math.max(12, Math.min(innerWidth - width - 12, x))}px`);
-      preview.style.setProperty("--peek-y", `${Math.max(12, Math.min(innerHeight - height - 12, y))}px`);
-      if (Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > .35) frame = requestAnimationFrame(followPointer);
-      else frame = 0;
-    };
-    const onMove = (event: PointerEvent) => {
-      const now = performance.now();
-      const elapsed = Math.max(8, now - (pointer.lastAt || now));
-      pointer.vx = (event.clientX - pointer.tx) * 16 / elapsed;
-      pointer.vy = (event.clientY - pointer.ty) * 16 / elapsed;
-      pointer.speed = Math.hypot(pointer.vx, pointer.vy) / 24;
-      pointer.lastAt = now;
-      pointer.tx = event.clientX; pointer.ty = event.clientY;
-      if (pointer.active && !frame) frame = requestAnimationFrame(followPointer);
-    };
     const onOver = (event: PointerEvent) => {
       if (!finePointer) return;
       const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(".subject-card");
-      pointer.active = Boolean(target);
-      if (!target) { preview.classList.remove("is-visible"); cancelAnimationFrame(frame); frame = 0; return; }
-      const title = preview.querySelector<HTMLElement>("[data-preview-title]");
-      const code = preview.querySelector<HTMLElement>("[data-preview-code]");
-      const detail = preview.querySelector<HTMLElement>("[data-preview-detail]");
-      if (title && title.textContent !== (target.dataset.previewTitle || "Предмет")) {
-        title.textContent = target.dataset.previewTitle || "Предмет";
-        preview.classList.remove("is-switching");
-        requestAnimationFrame(() => preview.classList.add("is-switching"));
-      }
-      if (code) code.textContent = target.dataset.previewCode || "01";
-      if (detail) detail.textContent = target.dataset.previewDetail || "МАТЕРИАЛЫ · ТЕСТЫ";
-      preview.style.setProperty("--subject-index", `"${target.dataset.previewCode || "01"}"`);
-      preview.classList.add("is-visible");
-      if (!frame) frame = requestAnimationFrame(followPointer);
+      if (target === activeCardRef.current) return;
+      activeCardRef.current?.classList.remove("is-hovered");
+      activeCardRef.current = target;
+      target?.classList.add("is-hovered");
     };
-    const onLeave = () => { pointer.active = false; preview.classList.remove("is-visible"); cancelAnimationFrame(frame); frame = 0; };
+    const onLeave = () => { activeCardRef.current?.classList.remove("is-hovered"); activeCardRef.current = null; };
     document.body.classList.add("has-reveal-motion");
     const revealTargets = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
     const revealObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
@@ -89,20 +176,17 @@ function InterfaceEffects() {
     if (revealObserver) revealTargets.forEach(target => revealObserver.observe(target));
     else revealTargets.forEach(target => target.classList.add("is-revealed"));
     if (finePointer) {
-      window.addEventListener("pointermove", onMove, { passive: true });
       document.addEventListener("pointerover", onOver, { passive: true });
       document.documentElement.addEventListener("pointerleave", onLeave);
     }
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerover", onOver);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       document.body.classList.remove("has-reveal-motion");
       revealObserver?.disconnect();
     };
   }, []);
-  return <div ref={previewRef} className="subject-peek" aria-hidden="true"><div className="peek-paper peek-paper-back"/><div className="peek-paper peek-paper-mid"/><div className="subject-peek-face"><div className="subject-peek-top"><span>STUDY INDEX</span><span data-preview-code>01</span></div><div className="subject-peek-art"><i/><i/><i/><b>✳</b><span>FIELD NOTES<br/>/ 2026</span></div><div className="subject-peek-copy"><span>SUBJECT / NOTE</span><strong data-preview-title>Биология</strong><small data-preview-detail>МАТЕРИАЛЫ · ТЕСТЫ</small></div><div className="subject-peek-rule"/></div></div>;
+  return null;
 }
 
 function StudyCardStack({ className, stackRef }: { className: string; stackRef?: RefObject<HTMLDivElement | null> }) {
@@ -145,6 +229,7 @@ function ActivityMap({ days }: { days: string[] }) {
 
 function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: () => void; introVisible: boolean; introExiting: boolean; onSkipIntro: () => void }) {
   return <>
+    <CursorInk />
     <InterfaceEffects />
     {introVisible&&<IntroSequence exiting={introExiting} onSkip={onSkipIntro}/>}
     <Header onOpen={onOpen} />
@@ -276,6 +361,7 @@ export default function Home() {
   };
   if (!opened) return <Landing onOpen={() => setOpened(true)} introVisible={introVisible} introExiting={introExiting} onSkipIntro={skipIntro} />;
   return <>
+    <CursorInk />
     <InterfaceEffects />
     {introVisible&&<IntroSequence exiting={introExiting} onSkip={skipIntro}/>}
     <Header workspace onOpen={() => {setSelected(null);setTab("materials");}} subjectName={subject?.name} />
@@ -285,7 +371,7 @@ export default function Home() {
       <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
       <ActivityMap days={activity}/>
       <div className="course-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span></div>
-      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal data-preview-title={x.name} data-preview-code={String(i+1).padStart(2,"0")} data-preview-detail={`${x.lectures.length} МАТЕРИАЛОВ · ${x.attempts.length} ТЕСТОВ`} key={x.id} onClick={()=>openSubject(x.id)}><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3>{x.name}</h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
+      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">FIELD NOTE / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3>{x.name}</h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
       <div className="head"><div><div className="eyebrow">Учебное пространство</div><h1>{subject.name}</h1><p className="muted">{subject.lectures.length} материалов · {subject.attempts.length} попыток тестирования</p></div>{tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}>＋ Добавить лекцию</button>}</div>
       <div className="tabs">{([["materials","Материалы"],["chat","AI-помощник"],["quiz","Тест"],["progress","Прогресс"]] as [Tab,string][]).map(([key,label])=><button key={key} className={"tab "+(tab===key?"active":"")} onClick={()=>{setTab(key);setError("");}}>{label}</button>)}</div>

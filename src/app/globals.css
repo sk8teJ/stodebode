@@ -478,15 +478,42 @@ body { background:var(--canvas); color:var(--text); }
 /* Solid black field; motion belongs to the content and its response to input. */
 body { isolation:isolate; background:#000; }
 .header,.hero,.section,.feature,.footer,.app { position:relative; z-index:1; }
-.subject-peek { position:fixed; top:0; left:0; z-index:30; display:flex; flex-direction:column; justify-content:space-between; width:250px; height:306px; padding:16px; overflow:hidden; border:1px solid #666; background:#f0efe9; color:#111; opacity:0; pointer-events:none; transform:translate3d(-400px,-400px,0); transition:opacity .22s; will-change:transform; }
-.subject-peek.is-visible { opacity:1; }
-.subject-peek-top,.subject-peek-copy { display:flex; justify-content:space-between; gap:10px; font-family:Impact,"Arial Narrow",sans-serif; font-size:10px; letter-spacing:.1em; }
-.subject-peek-symbol { display:grid; flex:1; place-items:center; color:#111; font-size:120px; line-height:1; }
-.subject-peek-copy { flex-direction:column; gap:5px; }
-.subject-peek-copy strong { font-family:Impact,"Arial Narrow",sans-serif; font-size:38px; font-weight:400; line-height:.95; letter-spacing:-.02em; }
-.subject-peek-copy small { color:#555; font-size:9px; }
-.subject-peek-rule { height:1px; background:#111; }
-@media(max-width:560px),(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) { .subject-peek { display:none; } }
+/* Cursor afterimage and subject imagery: layered, velocity-driven, and self-clearing. */
+.cursor-ink { position:fixed; inset:0; z-index:20; display:block; pointer-events:none; mix-blend-mode:screen; }
+.subject-card,.subject-card:nth-child(odd),.subject-card:nth-child(even) { grid-template-columns:112px 72px minmax(0,1fr) 30px; gap:4px 16px; min-height:150px; }
+.subject-card-art { position:relative; grid-column:1; grid-row:1/3; align-self:stretch; min-width:0; min-height:108px; overflow:hidden; background:#161713; }
+.subject-artwork { display:block; width:100%; height:100%; min-height:inherit; }
+.subject-card-art .subject-artwork { filter:blur(1.2px); clip-path:inset(2%); transform:scale(.98); transition:filter .35s ease,clip-path .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1); }
+.subject-card-art::after { content:""; position:absolute; inset:0; background:linear-gradient(135deg,#c6f36b33,#0008); clip-path:inset(0); transition:clip-path .9s cubic-bezier(.2,.8,.2,1),opacity .35s ease; }
+.subject-card-art .art-index { position:absolute; z-index:1; left:8px; bottom:7px; color:#f1f0e9; font:8px/1 Impact,"Arial Narrow",sans-serif; letter-spacing:.1em; text-shadow:0 1px 5px #000; }
+.subject-card:hover .subject-card-art::after,.subject-card.is-hovered .subject-card-art::after { opacity:0; clip-path:inset(50% 50% 50% 50%); }
+.subject-card:hover .subject-card-art .subject-artwork,.subject-card.is-hovered .subject-card-art .subject-artwork { filter:blur(0) saturate(1.18); clip-path:inset(0); transform:scale(1.035); }
+.subject-artwork { transition:filter .35s,transform .9s cubic-bezier(.2,.8,.2,1); }
+.art-ground { fill:#d9d8d1; }
+.art-grain-lines { fill:none; stroke:#10110e; stroke-width:.6; opacity:.12; }
+.art-ink { fill:none; stroke:#141511; stroke-width:2.1; }
+.art-ink-line { fill:none; stroke:#141511; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.art-ink-fill { fill:#141511; }
+.art-accent { fill:none; stroke:#c6f36b; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.art-accent-line { fill:none; stroke:#42652a; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.art-accent-fill { fill:#8cbf47; }
+.art-grid { fill:none; stroke:#141511; stroke-width:.8; opacity:.23; }
+.art-muted-line { fill:none; stroke:#f0efe9; stroke-width:1; opacity:.6; }
+.art-muted-fill { fill:#f0efe9; }
+.art-biology .art-ground { fill:#d9e3ca; }.art-biology .art-accent-line { stroke:#53783b; }
+.art-math .art-ground { fill:#dcd8c9; }.art-math .art-accent-line { stroke:#4f7634; stroke-width:3; }
+.art-physics .art-ground { fill:#c9d5d9; }.art-physics .art-accent-line { stroke:#416b82; }.art-physics .art-accent-fill { fill:#5c91a9; }
+.art-chemistry .art-ground { fill:#e1d4c6; }.art-chemistry .art-accent-fill { fill:#c67445; }
+.art-history .art-ground { fill:#d8cbb5; }.art-history .art-accent { stroke:#9c744b; }
+.art-literature .art-ground { fill:#e1d8ce; }.art-literature .art-accent-line { stroke:#8b5147; }
+.art-informatics .art-ground { fill:#a8b8a0; }.art-informatics .art-ink-fill { fill:#182018; }.art-informatics .art-accent-line { stroke:#c6f36b; }
+.art-geography .art-ground { fill:#c7d7ca; }.art-geography .art-accent-line { stroke:#547c6b; }.art-geography .art-accent-fill { fill:#72977e; }
+.art-economics .art-ground { fill:#d6d1bc; }.art-economics .art-accent-line { stroke:#bb7942; }.art-economics .art-accent-fill { fill:#bb7942; }
+.art-psychology .art-ground { fill:#d9ced4; }.art-psychology .art-accent-line { stroke:#9f718a; }.art-psychology .art-accent-fill { fill:#b7879e; }
+.art-general .art-ground { fill:#cbd2bf; }
+@media(max-width:800px) { .subject-card,.subject-card:nth-child(odd),.subject-card:nth-child(even) { grid-template-columns:86px 56px minmax(0,1fr) 26px; gap:4px 12px; min-height:122px; }.subject-card-art { min-height:90px; } }
+@media(max-width:560px) { .subject-card,.subject-card:nth-child(odd),.subject-card:nth-child(even) { grid-template-columns:62px 43px minmax(0,1fr) 20px; gap:4px 8px; min-height:96px; }.subject-card-art { min-height:66px; }.subject-card-art .art-index { left:4px; bottom:4px; font-size:6px; }.subject-card h3 { font-size:20px; }.course-index strong { font-size:39px; } }
+@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse) { .cursor-ink { display:none; } }
 
 /* The first movement gathers study notes, then carries them into the hero plate. */
 .intro-screen { position:fixed; inset:0; z-index:35; display:grid; grid-template-rows:auto 1fr auto; overflow:hidden; padding:clamp(20px,4vw,48px); background:#000; color:#f1f0e9; transition:background-color .82s cubic-bezier(.65,0,.35,1); }
@@ -530,42 +557,3 @@ body { isolation:isolate; background:#000; }
 @keyframes intro-arrive-three { from { opacity:0; transform:translate(-5%,-15%) rotateY(55deg) rotateZ(65deg) scale(.68); } to { opacity:1; transform:translate(0,-39%) rotateY(0) rotateZ(13deg); } }
 @media(max-width:560px) { .intro-screen { padding:18px 16px 22px; }.intro-topline,.intro-bottom { font-size:8px; }.study-card-stack { width:100%; height:min(50vh,340px); }.study-card { width:clamp(145px,49vw,205px); height:clamp(190px,61vw,255px); }.hero-study-stack { top:53%; }.intro-bottom { gap:9px; } }
 @media(prefers-reduced-motion:reduce) { .intro-screen { display:none; }.has-reveal-motion [data-reveal]:not(.is-revealed) { opacity:1; transform:none; }.has-reveal-motion [data-reveal].is-revealed { animation:none; } }
-
-/* A native pointer stays visible; the subject artwork is the independent, inertial layer. */
-.subject-peek {
-  width: 258px;
-  height: 324px;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  background: transparent;
-  opacity: 0;
-  clip-path: inset(10% 12% 18% 12% round 2px);
-  transform: translate3d(var(--peek-x,-400px),var(--peek-y,-400px),0) perspective(900px) rotateX(var(--pointer-lean,0deg)) rotateY(var(--pointer-tilt,0deg));
-  transform-origin: 28% 22%;
-  transition: opacity .16s ease, clip-path .48s cubic-bezier(.2,.8,.2,1);
-  will-change: transform,clip-path;
-}
-.subject-peek.is-visible { opacity: 1; clip-path: inset(0 0 0 0 round 2px); }
-.peek-paper { position:absolute; inset:8px 0 0 8px; border:1px solid #d5d3c9; background:#b8ee62; transform:rotate(5deg) translateZ(-26px); transition:transform .65s cubic-bezier(.2,.8,.2,1); }
-.peek-paper-back { inset:13px 0 0 13px; background:#efeee8; transform:rotate(9deg) translateZ(-48px); }
-.subject-peek.is-visible .peek-paper { transform:rotate(3deg) translateZ(-26px); }
-.subject-peek.is-visible .peek-paper-back { transform:rotate(7deg) translateZ(-48px); }
-.subject-peek-face { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:16px; overflow:hidden; border:1px solid #d8d6cd; background:#f0efe9; color:#111; box-shadow:0 24px 70px #0008; transform:translateZ(0); }
-.subject-peek-top,.subject-peek-copy { position:relative; z-index:1; display:flex; justify-content:space-between; gap:10px; font-family:Impact,"Arial Narrow",sans-serif; font-size:10px; letter-spacing:.1em; }
-.subject-peek-art { position:relative; display:grid; flex:1; place-items:center; min-height:130px; margin:9px -16px 7px; overflow:hidden; background:#d9d8d1; }
-.subject-peek-art::before { content:""; position:absolute; inset:0; background:linear-gradient(135deg,transparent 48%,#111 49%,#111 50%,transparent 51%),linear-gradient(45deg,transparent 48%,#1113 49%,#1113 50%,transparent 51%); background-size:42px 42px; opacity:.42; transform:scale(calc(1 + var(--pointer-speed,0) * .06)); transition:transform .5s; }
-.subject-peek-art i { position:absolute; width:150px; height:150px; border:1px solid #10110e; border-radius:50%; transform:translateX(-22px); transition:transform .55s cubic-bezier(.2,.8,.2,1); }
-.subject-peek-art i:nth-child(2) { width:104px; height:104px; transform:translateX(19px); }
-.subject-peek-art i:nth-child(3) { width:54px; height:54px; transform:translateX(-8px); background:#c6f36b; }
-.subject-peek-art b { position:relative; z-index:1; font:54px/1 Georgia,serif; }
-.subject-peek-art span { position:absolute; right:12px; bottom:10px; font:9px/1.35 Impact,"Arial Narrow",sans-serif; letter-spacing:.08em; }
-.subject-peek-copy { flex-direction:column; gap:5px; }
-.subject-peek-copy strong { display:block; font-family:Impact,"Arial Narrow",sans-serif; font-size:38px; font-weight:400; line-height:.95; letter-spacing:-.02em; }
-.subject-peek-copy small { color:#555; font-size:9px; }
-.subject-peek-rule { height:1px; background:#111; }
-.subject-peek.is-switching .subject-peek-art i:nth-child(1) { transform:translateX(21px) scale(.8) rotate(24deg); }
-.subject-peek.is-switching .subject-peek-art i:nth-child(2) { transform:translateX(-18px) scale(1.12) rotate(-18deg); }
-.subject-peek.is-switching .subject-peek-art b { animation:peek-glyph .42s cubic-bezier(.2,.8,.2,1); }
-@keyframes peek-glyph { 0% { opacity:0; transform:translateY(12px) rotate(-18deg) scale(.72); } 100% { opacity:1; transform:translateY(0) rotate(0) scale(1); } }
-@media(max-width:560px),(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) { .subject-peek { display:none; } }
