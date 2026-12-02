@@ -60,89 +60,113 @@ function CursorInk() {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d", { alpha: true });
     if (!canvas || !context || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    type Mark = { x: number; y: number; angle: number; speed: number; born: number; size: number };
-    const marks: Mark[] = [];
-    const pointer = { x: -1, y: -1, lastX: -1, lastY: -1, lastAt: 0, scroll: window.scrollY, active: false };
+    type Dab = { x: number; y: number; angle: number; alpha: number; width: number; height: number };
+    const pending: Dab[] = [];
+    const pointer = { x: -1, y: -1, lastX: -1, lastY: -1, scroll: window.scrollY, active: false };
     let frame = 0;
     let scale = 1;
+    let lastFrame = 0;
+    let energy = 0;
+    let previousWidth = 0;
+    let previousHeight = 0;
+    const sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 128;
+    const spriteContext = sprite.getContext("2d");
+    if (!spriteContext) return;
+    const glow = spriteContext.createRadialGradient(64, 64, 2, 64, 64, 62);
+    glow.addColorStop(0, "rgba(226,247,189,.30)");
+    glow.addColorStop(.24, "rgba(198,243,107,.19)");
+    glow.addColorStop(1, "rgba(198,243,107,0)");
+    spriteContext.fillStyle = glow;
+    spriteContext.fillRect(0, 0, 128, 128);
     const resize = () => {
-      scale = Math.min(.55, 900 / Math.max(innerWidth, innerHeight), devicePixelRatio || 1);
+      scale = Math.min(.42, 760 / Math.max(innerWidth, innerHeight), devicePixelRatio || 1);
       canvas.width = Math.round(innerWidth * scale);
       canvas.height = Math.round(innerHeight * scale);
-      canvas.style.width = `${innerWidth}px`;
-      canvas.style.height = `${innerHeight}px`;
       context.setTransform(scale, 0, 0, scale, 0, 0);
+      previousWidth = innerWidth;
+      previousHeight = innerHeight;
+      energy = 0;
+      pending.length = 0;
     };
-    const addMark = (x: number, y: number, dx: number, dy: number, now: number) => {
+    const addDab = (x: number, y: number, dx: number, dy: number) => {
       const speed = Math.min(1, Math.hypot(dx, dy) / 42);
-      marks.push({ x, y, angle: Math.atan2(dy, dx), speed, born: now, size: 22 + speed * 42 });
-      if (marks.length > 180) marks.splice(0, marks.length - 180);
+      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .58 + speed * .3, width: 70 + speed * 45, height: 46 + speed * 16 });
+      if (pending.length > 48) pending.splice(0, pending.length - 48);
+      energy = 1;
     };
     const move = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
-      const now = performance.now();
       const dx = pointer.lastX < 0 ? 0 : event.clientX - pointer.lastX;
       const dy = pointer.lastY < 0 ? 0 : event.clientY - pointer.lastY;
       const distance = Math.hypot(dx, dy);
-      const steps = Math.min(16, Math.ceil(distance / 13));
+      const steps = Math.min(8, Math.ceil(distance / 22));
       for (let index = 1; index <= steps; index++) {
         const ratio = index / steps;
-        addMark(pointer.lastX < 0 ? event.clientX : pointer.lastX + dx * ratio, pointer.lastY < 0 ? event.clientY : pointer.lastY + dy * ratio, dx, dy, now - (steps - index) * 5);
+        addDab(pointer.lastX < 0 ? event.clientX : pointer.lastX + dx * ratio, pointer.lastY < 0 ? event.clientY : pointer.lastY + dy * ratio, dx, dy);
       }
       pointer.lastX = pointer.x = event.clientX;
       pointer.lastY = pointer.y = event.clientY;
-      pointer.lastAt = now;
       pointer.active = true;
       if (!frame) frame = requestAnimationFrame(draw);
     };
     const leave = () => { pointer.active = false; };
     const onScroll = () => {
       if (!pointer.active || pointer.x < 0) return;
-      const now = performance.now();
       const delta = scrollY - pointer.scroll;
       pointer.scroll = scrollY;
-      if (Number.isFinite(delta) && Math.abs(delta) > 1) addMark(pointer.x, pointer.y, 0, Math.max(-42, Math.min(42, delta * .14)), now);
-      if (!frame && marks.length) frame = requestAnimationFrame(draw);
+      if (Number.isFinite(delta) && Math.abs(delta) > 1) addDab(pointer.x, pointer.y, 0, Math.max(-42, Math.min(42, delta * .14)));
+      if (!frame && energy > .004) frame = requestAnimationFrame(draw);
     };
     function draw(now: number) {
       frame = 0;
+      const dt = lastFrame ? Math.min(50, now - lastFrame) : 16;
+      lastFrame = now;
+      if (innerWidth !== previousWidth || innerHeight !== previousHeight) resize();
       context.setTransform(scale, 0, 0, scale, 0, 0);
-      context.clearRect(0, 0, innerWidth, innerHeight);
+      context.globalCompositeOperation = "destination-out";
+      context.globalAlpha = 1 - Math.exp(-dt / 430);
+      context.fillStyle = "#000";
+      context.fillRect(0, 0, innerWidth, innerHeight);
       context.globalCompositeOperation = "screen";
-      for (let index = marks.length - 1; index >= 0; index--) {
-        const mark = marks[index];
-        const age = now - mark.born;
-        if (age > 1250) { marks.splice(index, 1); continue; }
-        const fade = Math.pow(1 - age / 1250, 2.1);
-        const stretch = 1 + mark.speed * .75;
-        context.save();
-        context.translate(mark.x, mark.y);
-        context.rotate(mark.angle);
-        context.filter = `blur(${12 + mark.size * .26}px)`;
-        const glow = context.createRadialGradient(0, 0, 1, 0, 0, mark.size * stretch);
-        glow.addColorStop(0, `rgba(226,247,189,${.24 * fade})`);
-        glow.addColorStop(.24, `rgba(198,243,107,${.14 * fade})`);
-        glow.addColorStop(1, "rgba(198,243,107,0)");
-        context.fillStyle = glow;
-        context.beginPath();
-        context.ellipse(0, 0, mark.size * stretch, mark.size * .52, 0, 0, Math.PI * 2);
-        context.fill();
-        context.restore();
+      for (const dab of pending) {
+        const cosine = Math.cos(dab.angle);
+        const sine = Math.sin(dab.angle);
+        const halfWidth = dab.width / 2;
+        const halfHeight = dab.height / 2;
+        context.globalAlpha = dab.alpha;
+        context.setTransform(scale * cosine, scale * sine, -scale * sine, scale * cosine, scale * dab.x, scale * dab.y);
+        context.drawImage(sprite, -halfWidth, -halfHeight, dab.width, dab.height);
       }
-      context.filter = "none";
+      pending.length = 0;
+      energy *= Math.exp(-dt / 430);
       context.globalCompositeOperation = "source-over";
-      if (marks.length) frame = requestAnimationFrame(draw);
+      context.globalAlpha = 1;
+      if (energy > .004 || pending.length) frame = requestAnimationFrame(draw);
+      else { context.clearRect(0, 0, innerWidth, innerHeight); lastFrame = 0; }
     }
     resize();
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerleave", leave, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    function onVisibilityChange() {
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        pending.length = 0;
+        energy = 0;
+        context.clearRect(0, 0, innerWidth, innerHeight);
+        lastFrame = 0;
+      }
+    }
     return () => {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerleave", leave);
       window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       cancelAnimationFrame(frame);
     };
   }, []);
@@ -371,7 +395,7 @@ export default function Home() {
       <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
       <ActivityMap days={activity}/>
       <div className="course-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span></div>
-      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">FIELD NOTE / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3>{x.name}</h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
+      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">FIELD NOTE / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
       <div className="head"><div><div className="eyebrow">Учебное пространство</div><h1>{subject.name}</h1><p className="muted">{subject.lectures.length} материалов · {subject.attempts.length} попыток тестирования</p></div>{tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}>＋ Добавить лекцию</button>}</div>
       <div className="tabs">{([["materials","Материалы"],["chat","AI-помощник"],["quiz","Тест"],["progress","Прогресс"]] as [Tab,string][]).map(([key,label])=><button key={key} className={"tab "+(tab===key?"active":"")} onClick={()=>{setTab(key);setError("");}}>{label}</button>)}</div>
