@@ -320,18 +320,12 @@ export default function Home() {
   const [introExiting, setIntroExiting] = useState(false);
   const skipIntro = () => {
     setIntroExiting(true);
-    try { sessionStorage.setItem("ai-study-buddy-intro-seen", "1"); } catch {}
     window.setTimeout(() => setIntroVisible(false), 900);
   };
   useEffect(() => {
-    const key = "ai-study-buddy-intro-seen";
-    try { if (sessionStorage.getItem(key)) { setIntroVisible(false); return; } } catch {}
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setIntroVisible(false); return; }
     const exitTimer = window.setTimeout(() => setIntroExiting(true), 1700);
-    const finishTimer = window.setTimeout(() => {
-      setIntroVisible(false);
-      try { sessionStorage.setItem(key, "1"); } catch {}
-    }, 2650);
+    const finishTimer = window.setTimeout(() => setIntroVisible(false), 2650);
     const skipOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") skipIntro(); };
     window.addEventListener("keydown", skipOnEscape);
     return () => { window.clearTimeout(exitTimer); window.clearTimeout(finishTimer); window.removeEventListener("keydown", skipOnEscape); };
