@@ -20,60 +20,30 @@ function Header({ onOpen, onSection, workspace = false, subjectName }: { onOpen:
 }
 
 function InterfaceEffects() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
+  const cursorDotRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const canvas = canvasRef.current;
     const cursor = cursorRef.current;
-    const context = canvas?.getContext("2d", { alpha: true });
-    if (!canvas || !cursor || !context) return;
+    const cursorDot = cursorDotRef.current;
+    if (!cursor || !cursorDot) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reducedMotion;
     const pointer = { x: innerWidth / 2, y: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2, vx: 0, vy: 0, active: false };
-    let width = 0, height = 0, dpr = 1, frame = 0, time = 0;
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = window.innerWidth; height = window.innerHeight;
-      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
-      canvas.style.width = width + "px"; canvas.style.height = height + "px";
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    const draw = (animate: boolean) => {
-      context.clearRect(0, 0, width, height);
-      if (animate) {
-        pointer.x += (pointer.tx - pointer.x) * .14;
-        pointer.y += (pointer.ty - pointer.y) * .14;
-        pointer.vx *= .88; pointer.vy *= .88; time += .012;
-      }
-      const gap = Math.max(34, Math.min(56, width / 24));
-      const rows = Math.ceil(height / gap);
-      for (let row = 0; row <= rows; row++) {
-        const baseY = row * gap;
-        context.beginPath();
-        for (let x = 0; x <= width + 2; x += 22) {
-          const wave = animate ? Math.sin(x / 145 + row * .42 + time) * 2.2 : 0;
-          const dx = x - pointer.x, dy = baseY - pointer.y;
-          const influence = animate && pointer.active ? Math.exp(-(dx * dx + dy * dy) / 26000) : 0;
-          const bend = influence * (Math.sin(Math.hypot(dx, dy) / 24 - time * 3) * 25 + pointer.vy * .06);
-          const y = baseY + wave + bend;
-          if (x === 0) context.moveTo(x, y); else context.lineTo(x, y);
-        }
-        context.strokeStyle = row % 5 === 0 ? "rgba(82, 157, 48, .17)" : "rgba(17, 18, 15, .065)";
-        context.lineWidth = row % 5 === 0 ? 1 : .65;
-        context.stroke();
-      }
-      if (animate && pointer.active) {
-        const glow = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 190);
-        glow.addColorStop(0, "rgba(140,255,85,.11)"); glow.addColorStop(1, "rgba(140,255,85,0)");
-        context.fillStyle = glow; context.fillRect(pointer.x - 190, pointer.y - 190, 380, 380);
-      }
-      if (finePointer) cursor.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0) translate(-50%, -50%)`;
-      if (animate) frame = requestAnimationFrame(() => draw(true));
+    let frame = 0;
+    const followPointer = () => {
+      pointer.x += (pointer.tx - pointer.x) * .2;
+      pointer.y += (pointer.ty - pointer.y) * .2;
+      pointer.vx *= .82;
+      pointer.vy *= .82;
+      const angle = Math.max(-18, Math.min(18, pointer.vx * .35));
+      cursor.style.transform = `translate3d(${pointer.x}px,${pointer.y}px,0) translate(-50%,-50%) rotate(${angle}deg)`;
+      cursorDot.style.transform = `translate3d(${pointer.tx}px,${pointer.ty}px,0) translate(-50%,-50%)`;
+      frame = requestAnimationFrame(followPointer);
     };
     const onMove = (event: PointerEvent) => {
       pointer.vx = event.clientX - pointer.tx; pointer.vy = event.clientY - pointer.ty;
-      pointer.tx = event.clientX; pointer.ty = event.clientY; pointer.active = true;
-      cursor.classList.add("is-visible");
+      pointer.tx = event.clientX; pointer.ty = event.clientY;
+      cursor.classList.add("is-visible"); cursorDot.classList.add("is-visible");
     };
     const onOver = (event: PointerEvent) => {
       if (!finePointer) return;
@@ -81,7 +51,7 @@ function InterfaceEffects() {
       cursor.dataset.label = target?.dataset.cursorLabel || (target ? "OPEN" : "MOVE");
       cursor.classList.toggle("is-active", Boolean(target));
     };
-    const onLeave = () => { pointer.active = false; cursor.classList.remove("is-visible", "is-active"); };
+    const onLeave = () => { cursor.classList.remove("is-visible", "is-active"); cursorDot.classList.remove("is-visible"); };
     document.body.classList.add("has-reveal-motion");
     const revealTargets = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
     const revealObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
@@ -94,17 +64,15 @@ function InterfaceEffects() {
     }, { threshold: .12, rootMargin: "0px 0px -7% 0px" }) : null;
     if (revealObserver) revealTargets.forEach(target => revealObserver.observe(target));
     else revealTargets.forEach(target => target.classList.add("is-revealed"));
-    resize(); draw(!reducedMotion);
-    window.addEventListener("resize", resize, { passive: true });
     if (finePointer) {
       document.body.classList.add("has-pointer-orbit");
+      followPointer();
       window.addEventListener("pointermove", onMove, { passive: true });
       document.addEventListener("pointerover", onOver, { passive: true });
       document.documentElement.addEventListener("pointerleave", onLeave);
     }
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerover", onOver);
       document.documentElement.removeEventListener("pointerleave", onLeave);
@@ -113,7 +81,7 @@ function InterfaceEffects() {
       revealObserver?.disconnect();
     };
   }, []);
-  return <><canvas ref={canvasRef} className="ambient-canvas" aria-hidden="true"/><div ref={cursorRef} className="pointer-orbit" data-label="MOVE" aria-hidden="true"/></>;
+  return <><div ref={cursorRef} className="pointer-orbit" data-label="MOVE" aria-hidden="true"/><div ref={cursorDotRef} className="pointer-dot" aria-hidden="true"/></>;
 }
 
 function IntroSequence({ exiting, onSkip }: { exiting: boolean; onSkip: () => void }) {
