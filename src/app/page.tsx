@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { BookOpen, ArrowRight, Trash2, FileText, MessageCircle, ListChecks, ChartNoAxesColumn, X } from "lucide-react";
 import { starterSubjects } from "@/lib/starter-subjects";
@@ -20,38 +20,47 @@ function Header({ onOpen, onSection, workspace = false, subjectName }: { onOpen:
 }
 
 function InterfaceEffects() {
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const cursorDotRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const cursor = cursorRef.current;
-    const cursorDot = cursorDotRef.current;
-    if (!cursor || !cursorDot) return;
+    const preview = previewRef.current;
+    if (!preview) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reducedMotion;
-    const pointer = { x: innerWidth / 2, y: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2, vx: 0, vy: 0, active: false };
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, active: false };
     let frame = 0;
     const followPointer = () => {
-      pointer.x += (pointer.tx - pointer.x) * .2;
-      pointer.y += (pointer.ty - pointer.y) * .2;
-      pointer.vx *= .82;
-      pointer.vy *= .82;
-      const angle = Math.max(-18, Math.min(18, pointer.vx * .35));
-      cursor.style.transform = `translate3d(${pointer.x}px,${pointer.y}px,0) translate(-50%,-50%) rotate(${angle}deg)`;
-      cursorDot.style.transform = `translate3d(${pointer.tx}px,${pointer.ty}px,0) translate(-50%,-50%)`;
-      frame = requestAnimationFrame(followPointer);
+      pointer.x += (pointer.tx - pointer.x) * .16;
+      pointer.y += (pointer.ty - pointer.y) * .16;
+      pointer.vx += ((pointer.tx - pointer.x) - pointer.vx) * .12;
+      pointer.vy += ((pointer.ty - pointer.y) - pointer.vy) * .12;
+      const width = 250, height = 306;
+      const x = pointer.x + width + 34 > innerWidth ? pointer.x - width - 26 : pointer.x + 26;
+      const y = pointer.y + height + 24 > innerHeight ? pointer.y - height - 24 : pointer.y + 24;
+      const angle = Math.max(-3.5, Math.min(3.5, pointer.vx * .025));
+      preview.style.transform = `translate3d(${Math.max(12, x)}px,${Math.max(12, y)}px,0) rotate(${angle}deg)`;
+      if (Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > .35) frame = requestAnimationFrame(followPointer);
+      else frame = 0;
     };
     const onMove = (event: PointerEvent) => {
       pointer.vx = event.clientX - pointer.tx; pointer.vy = event.clientY - pointer.ty;
       pointer.tx = event.clientX; pointer.ty = event.clientY;
-      cursor.classList.add("is-visible"); cursorDot.classList.add("is-visible");
+      if (pointer.active && !frame) frame = requestAnimationFrame(followPointer);
     };
     const onOver = (event: PointerEvent) => {
       if (!finePointer) return;
-      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>("a, button, [data-cursor-label]");
-      cursor.dataset.label = target?.dataset.cursorLabel || (target ? "OPEN" : "MOVE");
-      cursor.classList.toggle("is-active", Boolean(target));
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(".subject-card");
+      pointer.active = Boolean(target);
+      if (!target) { preview.classList.remove("is-visible"); cancelAnimationFrame(frame); frame = 0; return; }
+      const title = preview.querySelector<HTMLElement>("[data-preview-title]");
+      const code = preview.querySelector<HTMLElement>("[data-preview-code]");
+      const detail = preview.querySelector<HTMLElement>("[data-preview-detail]");
+      if (title) title.textContent = target.dataset.previewTitle || "Предмет";
+      if (code) code.textContent = target.dataset.previewCode || "01";
+      if (detail) detail.textContent = target.dataset.previewDetail || "МАТЕРИАЛЫ · ТЕСТЫ";
+      preview.classList.add("is-visible");
+      if (!frame) frame = requestAnimationFrame(followPointer);
     };
-    const onLeave = () => { cursor.classList.remove("is-visible", "is-active"); cursorDot.classList.remove("is-visible"); };
+    const onLeave = () => { pointer.active = false; preview.classList.remove("is-visible"); cancelAnimationFrame(frame); frame = 0; };
     document.body.classList.add("has-reveal-motion");
     const revealTargets = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
     const revealObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
@@ -65,8 +74,6 @@ function InterfaceEffects() {
     if (revealObserver) revealTargets.forEach(target => revealObserver.observe(target));
     else revealTargets.forEach(target => target.classList.add("is-revealed"));
     if (finePointer) {
-      document.body.classList.add("has-pointer-orbit");
-      followPointer();
       window.addEventListener("pointermove", onMove, { passive: true });
       document.addEventListener("pointerover", onOver, { passive: true });
       document.documentElement.addEventListener("pointerleave", onLeave);
@@ -76,22 +83,39 @@ function InterfaceEffects() {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerover", onOver);
       document.documentElement.removeEventListener("pointerleave", onLeave);
-      document.body.classList.remove("has-pointer-orbit");
       document.body.classList.remove("has-reveal-motion");
       revealObserver?.disconnect();
     };
   }, []);
-  return <><div ref={cursorRef} className="pointer-orbit" data-label="MOVE" aria-hidden="true"/><div ref={cursorDotRef} className="pointer-dot" aria-hidden="true"/></>;
+  return <div ref={previewRef} className="subject-peek" aria-hidden="true"><div className="subject-peek-top"><span>STUDY INDEX</span><span data-preview-code>01</span></div><div className="subject-peek-symbol">✳</div><div className="subject-peek-copy"><span>SUBJECT / NOTE</span><strong data-preview-title>Биология</strong><small data-preview-detail>МАТЕРИАЛЫ · ТЕСТЫ</small></div><div className="subject-peek-rule"/></div>;
+}
+
+function StudyCardStack({ className, stackRef }: { className: string; stackRef?: RefObject<HTMLDivElement | null> }) {
+  return <div ref={stackRef} className={"study-card-stack "+className} aria-hidden="true">
+    <div className="study-card study-card-one"><small>01 / BIOLOGY</small><strong>CELL<br/>NOTES</strong><span>READ · ASK · RECALL</span></div>
+    <div className="study-card study-card-two"><small>02 / PHYSICS</small><strong>FORCE<br/>&amp; MOTION</strong><span>FIG. 02 — VECTOR</span></div>
+    <div className="study-card study-card-three"><small>03 / HISTORY</small><strong>TIME<br/>&amp; MEMORY</strong><span>FIELD NOTES / A</span></div>
+  </div>;
 }
 
 function IntroSequence({ exiting, onSkip }: { exiting: boolean; onSkip: () => void }) {
+  const stackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!exiting || !stackRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const target = document.querySelector<HTMLElement>(".hero-study-stack");
+    if (!target) return;
+    const from = stackRef.current.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    stackRef.current.animate([
+      { transform: "translate3d(0,0,0)" },
+      { transform: `translate3d(${dx}px,${dy}px,0)` }
+    ], { duration: 760, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+  }, [exiting]);
   return <div className={"intro-screen"+(exiting?" is-exiting":"")} role="status" aria-label="AI Study Buddy загружается">
     <div className="intro-topline"><span>STUDY INDEX / 001</span><span>FOCUS IS A PRACTICE</span></div>
-    <div className="intro-center"><div className="intro-brand">AI STUDY <em>BUDDY.</em></div><div className="intro-stack" aria-hidden="true">
-      <div className="intro-object intro-object-one"><small>01 / BIOLOGY</small><strong>CELL<br/>NOTES</strong><span>READ · ASK · RECALL</span></div>
-      <div className="intro-object intro-object-two"><small>02 / PHYSICS</small><strong>FORCE<br/>&amp; MOTION</strong><span>FIG. 02 — VECTOR</span></div>
-      <div className="intro-object intro-object-three"><small>03 / HISTORY</small><strong>TIME<br/>&amp; MEMORY</strong><span>FIELD NOTES / A</span></div>
-    </div></div>
+    <div className="intro-center"><div className="intro-brand">AI STUDY <em>BUDDY.</em></div><StudyCardStack className="intro-stack" stackRef={stackRef}/></div>
     <div className="intro-bottom"><span>AI STUDY BUDDY / 01—03</span><button type="button" onClick={onSkip}>ПРОПУСТИТЬ ↗</button></div>
   </div>;
 }
@@ -112,7 +136,7 @@ function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: 
     <main>
       <section className="hero shell">
         <div className="hero-copy" data-reveal><div className="eyebrow">INDEPENDENT STUDY / 2026</div><h1><span>AI STUDY</span><em>BUDDY.</em></h1><div className="hero-intro"><p>Учебное пространство, где лекции превращаются в понимание. Материалы, вопросы и повторение — в одном ясном ритме.</p><div className="actions"><button className="btn" data-cursor-label="START" onClick={onOpen}>Начать подготовку <ArrowRight size={14} style={{display:"inline",marginLeft:8}} /></button><a className="link" href="#how">Смотреть процесс ↗</a></div></div></div>
-        <div className="hero-art" data-reveal data-cursor-label="FOCUS" role="img" aria-label="Монохромная графическая композиция об учёбе и концентрации"><div className="hero-art-meta"><span>VISUAL NOTE / 001</span><span>FOCUS IS A PRACTICE</span></div><svg className="study-figure" viewBox="0 0 1200 600" role="presentation" aria-hidden="true"><defs><filter id="paper-grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .18"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter><linearGradient id="paper-light" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3f2ec"/><stop offset="1" stopColor="#b8b8b1"/></linearGradient></defs><rect width="1200" height="600" fill="url(#paper-light)"/><circle cx="842" cy="285" r="236" fill="#8cff55"/><path d="M0 495 258 414 397 427 516 376 657 405 795 359 962 404 1200 351V600H0Z" fill="#dad9d2"/><path d="M520 600c-5-101 12-193 50-251 32-49 90-77 152-83 43-59 115-75 175-40 59 34 85 105 67 169 34 26 52 68 47 112 76 41 117 97 131 193Z" fill="#111210"/><path d="M714 239c-10-66 18-126 77-151 68-29 153 5 174 76 14 48 0 91-25 122l-14 47-49-9-24-45-39 16-52-15-16-29-34 8-20-20 27-21Z" fill="#111210"/><path d="M868 297c19-20 35-26 57-21" fill="none" stroke="#e9e8e2" strokeWidth="6" opacity=".8"/><path d="M0 508h1200" stroke="#111210" strokeWidth="2"/><path d="M63 130h219M63 149h152" stroke="#111210" strokeWidth="7" opacity=".7"/><text x="64" y="105" fill="#111210" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="700" letterSpacing="4">STUDY / SESSION 01</text><text x="78" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">READ  /  ASK  /  RECALL</text><text x="1048" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">✳</text><rect width="1200" height="600" filter="url(#paper-grain)" opacity=".2"/></svg><div className="hero-art-stamp">01<br/><span>LEARN<br/>WITH FOCUS</span></div></div>
+        <div className="hero-art" data-reveal role="img" aria-label="Три карточки учебных материалов собираются в одном месте"><div className="hero-art-meta"><span>STUDY / SESSION 01</span><span>READ · ASK · RECALL</span></div><svg className="study-figure" viewBox="0 0 1200 600" role="presentation" aria-hidden="true"><defs><linearGradient id="paper-light" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3f2ec"/><stop offset="1" stopColor="#d9d8d1"/></linearGradient></defs><rect width="1200" height="600" fill="url(#paper-light)"/><circle cx="970" cy="300" r="240" fill="#a1ff45"/><path d="M0 480 258 414 397 427 516 376 657 405 795 359 962 404 1200 351V600H0Z" fill="#c7c6bf"/><path d="M0 508h1200" stroke="#111210" strokeWidth="2"/><path d="M64 126h219M64 145h152" stroke="#111210" strokeWidth="7" opacity=".7"/><text x="64" y="100" fill="#111210" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="700" letterSpacing="4">A CLEAR PLACE TO THINK</text><text x="78" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">THREE SUBJECTS / ONE STUDY SPACE</text></svg><StudyCardStack className="hero-study-stack"/><div className="hero-art-stamp">01<br/><span>LEARN<br/>WITH FOCUS</span></div></div>
       </section>
       <section id="how" className="section shell" data-reveal><div className="eyebrow">Один понятный процесс</div><h2>Меньше хаоса.<br />Больше ясности.</h2><div className="steps">
         {[["01","▤","Соберите материалы","Держите лекции каждого предмета в одном месте."],["02","✳","Спросите помощника","Разбирайте сложное с опорой на ваши конспекты."],["03","◉","Проверьте себя","Проходите тесты по темам из лекций."],["04","↗","Повторите главное","Увидьте ошибки и составьте план повторения."]].map(([n,s,t,d])=><div className="step" data-reveal key={n}><div className="number">{n}</div><div className="symbol">{s}</div><h3>{t}</h3><p>{d}</p></div>)}
@@ -246,7 +270,7 @@ export default function Home() {
       <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
       <ActivityMap days={activity}/>
       <div className="course-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span></div>
-      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal data-cursor-label="OPEN" key={x.id} onClick={()=>openSubject(x.id)}><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3>{x.name}</h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
+      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal data-preview-title={x.name} data-preview-code={String(i+1).padStart(2,"0")} data-preview-detail={`${x.lectures.length} МАТЕРИАЛОВ · ${x.attempts.length} ТЕСТОВ`} key={x.id} onClick={()=>openSubject(x.id)}><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3>{x.name}</h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
       <div className="head"><div><div className="eyebrow">Учебное пространство</div><h1>{subject.name}</h1><p className="muted">{subject.lectures.length} материалов · {subject.attempts.length} попыток тестирования</p></div>{tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}>＋ Добавить лекцию</button>}</div>
       <div className="tabs">{([["materials","Материалы"],["chat","AI-помощник"],["quiz","Тест"],["progress","Прогресс"]] as [Tab,string][]).map(([key,label])=><button key={key} className={"tab "+(tab===key?"active":"")} onClick={()=>{setTab(key);setError("");}}>{label}</button>)}</div>
