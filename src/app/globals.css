@@ -221,3 +221,72 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
  .subject-card h3 { font-size:22px; }
  .subject-card p { font-size:10px; }
 }
+
+/* Shared visual language across the landing and the study workspace. */
+.shell { width:min(100% - 64px,1120px); }
+.header { min-height:76px; }
+.workspace-header { width:min(100% - 64px,1120px); }
+.logo { gap:11px; font-size:16px; }
+.mark { width:32px; height:32px; }
+.nav { gap:28px; }
+.nav .btn { min-height:42px; border-radius:7px; }
+.hero { grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); min-height:510px; gap:clamp(44px,6vw,78px); padding-block:62px 76px; }
+.hero h1,.workspace-hero h1 { font-size:clamp(74px,8.2vw,116px); line-height:.91; letter-spacing:-.085em; }
+.hero h1 em,.workspace-hero h1 em,.course-heading h2 em { color:var(--accent); }
+.hero p,.workspace-hero .muted { max-width:440px; font-size:15px; line-height:1.75; }
+.art { min-height:420px; border:1px solid var(--stroke); border-radius:2px; background:radial-gradient(ellipse at 70% 20%,#344329 0%,#1b2117 40%,#121411 82%); box-shadow:none; }
+.art::before { background-image:linear-gradient(#c6f36b0d 1px,transparent 1px),linear-gradient(90deg,#c6f36b0d 1px,transparent 1px); background-size:34px 34px; mask-image:linear-gradient(135deg,#000,transparent 90%); }
+.art::after { border-color:#c6f36b55; box-shadow:0 0 0 48px #c6f36b0a,0 0 0 98px #c6f36b06; }
+.paper { border:1px solid #44493d; border-radius:2px; background:#1b1e19; box-shadow:0 24px 54px #0007; }
+.paper.one { transform:rotate(-2deg); }
+.paper.two { transform:rotate(2deg); }
+.paper small { color:#b3ba9f; }
+.paper h3 { font-family:"Manrope","Segoe UI",sans-serif; font-size:24px; letter-spacing:-.045em; }
+.line { background:#41463b; }
+.pill { border-radius:2px; background:#303c20; color:var(--accent-strong); }
+.score span { color:var(--muted); }
+.bars i { background:var(--accent); }
+.art-tag { border:1px solid #576344; border-radius:2px; background:#181c15; color:var(--accent-strong); transform:none; }
+.section { padding-block:74px 82px; }
+.section h2,.feature h2 { font-size:clamp(42px,5vw,68px); font-weight:450; letter-spacing:-.075em; }
+.steps { gap:0; border-top:1px solid var(--stroke); border-bottom:1px solid var(--stroke); }
+.step { min-height:224px; padding:22px 22px 24px 0; border:0; border-radius:0; background:transparent; }
+.step + .step { padding-left:22px; border-left:1px solid var(--stroke); }
+.step .symbol { color:var(--accent); }
+.step h3 { font-size:16px; }
+.feature { gap:48px; margin-bottom:76px; padding:38px 0; border:0; border-top:1px solid var(--stroke); border-bottom:1px solid var(--stroke); border-radius:0; background:transparent; }
+.feature p { color:var(--muted); }
+.btn.light { background:var(--accent); color:#11150d; }
+.preview { border:1px solid var(--stroke); border-radius:2px; background:#121411; box-shadow:none; }
+.preview-row { border:0; border-top:1px solid var(--stroke); border-radius:0; background:transparent; }
+.preview-row span { color:var(--quiet); }
+.workspace-hero { min-height:326px; padding-top:36px; }
+.workspace-aside { border-color:var(--stroke); }
+.stats-strip { border-color:var(--stroke); }
+.activity-card { border-color:var(--stroke); }
+@media(max-width:800px) {
+ .shell,.workspace-header { width:min(100% - 40px,1120px); }
+ .hero { min-height:0; padding-block:52px 68px; }
+ .art { min-height:390px; }
+ .feature { padding-block:32px; }
+ .steps { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .step:nth-child(3) { border-left:0; padding-left:0; }
+ .step:nth-child(n+3) { border-top:1px solid var(--stroke); }
+}
+@media(max-width:560px) {
+ .shell,.workspace-header { width:calc(100% - 36px); }
+ .header { min-height:66px; }
+ .hero { padding-block:46px 54px; }
+ .hero h1,.workspace-hero h1 { font-size:clamp(62px,17vw,86px); }
+ .art { min-height:330px; }
+ .paper.one { top:48px; left:4%; width:67%; padding:15px; }
+ .paper.two { right:3%; bottom:38px; width:43%; padding:14px; }
+ .art-tag { left:5%; bottom:38px; max-width:56%; font-size:9px; }
+ .section { padding-block:56px 62px; }
+ .section h2,.feature h2 { font-size:42px; }
+ .steps { grid-template-columns:1fr; }
+ .step,.step + .step,.step:nth-child(3) { min-height:0; padding:18px 0; border:0; border-top:1px solid var(--stroke); }
+ .step .symbol { margin:13px 0; }
+ .feature { margin-bottom:54px; padding-block:25px; }
+ .workspace-hero { padding-top:24px; }
+}
