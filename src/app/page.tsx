@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
-import { BookOpen, ArrowRight, Trash2, FileText, FileSpreadsheet, FileType2, MessageCircle, ListChecks, ChartNoAxesColumn, ChevronDown, X } from "lucide-react";
+import { BookOpen, ArrowRight, Trash2, FileText, FileSpreadsheet, FileType2, MessageCircle, ListChecks, ChartNoAxesColumn, ChevronDown, X, AlignJustify, Grid2X2, LayoutGrid } from "lucide-react";
 import { starterSubjects } from "@/lib/starter-subjects";
 import { parseMaterial } from "@/lib/parse-material";
 import { demoAnswer, demoQuiz } from "@/lib/demo-provider";
@@ -13,7 +13,9 @@ type Attempt = { id: string; date: string; score: number; total: number; weakTop
 type Message = { role: "user" | "ai"; text: string };
 type Subject = { id: string; name: string; lectures: Lecture[]; attempts: Attempt[]; messages: Message[] };
 type Tab = "materials" | "chat" | "quiz" | "progress";
+type SubjectView = "list" | "compact" | "tiles";
 const STORAGE = "ai-study-buddy-v1";
+const SUBJECT_VIEW_STORAGE = "ai-study-buddy-subject-view";
 
 function Header({ onOpen, onSection, workspace = false, subjectName }: { onOpen: () => void; onSection?: (id: string) => void; workspace?: boolean; subjectName?: string }) {
   return <header className={"header shell"+(workspace?" workspace-header":"")}><Link className="logo" href="/"><span className="mark">✳</span><span>AI STUDY BUDDY</span></Link>{workspace ? <><nav className="nav workspace-nav"><button className={!subjectName?"current":""} onClick={onOpen}>ПРЕДМЕТЫ</button>{subjectName&&<span className="nav-current">{subjectName}</span>}</nav><span className="workspace-caption">УЧИСЬ / С ФОКУСОМ</span></> : <nav className="nav"><a href="#how" onClick={onSection ? e => {e.preventDefault();onSection("how");} : undefined}>ПРОЦЕСС</a><a href="#workspace" onClick={onSection ? e => {e.preventDefault();onSection("workspace");} : undefined}>ВОЗМОЖНОСТИ</a><button className="btn" onClick={onOpen}>ОТКРЫТЬ ПРОСТРАНСТВО ↗</button></nav>}</header>;
@@ -330,6 +332,13 @@ function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: 
 
 export default function Home() {
   const [opened, setOpened] = useState(false);
+  const [subjectView, setSubjectView] = useState<SubjectView>(() => {
+    if (typeof window === "undefined") return "list";
+    try {
+      const saved = localStorage.getItem(SUBJECT_VIEW_STORAGE);
+      return saved === "compact" || saved === "tiles" ? saved : "list";
+    } catch { return "list"; }
+  });
   const [introVisible, setIntroVisible] = useState(true);
   const [introExiting, setIntroExiting] = useState(false);
   const skipIntro = () => {
@@ -385,6 +394,7 @@ export default function Home() {
     return () => { document.removeEventListener("keydown", handleKey); previous?.focus(); };
   }, [modal]);
   useEffect(() => { try { localStorage.setItem(STORAGE, JSON.stringify(subjects)); } catch { console.error("Недостаточно места для сохранения учебных материалов в браузере."); } }, [subjects]);
+  useEffect(() => { try { localStorage.setItem(SUBJECT_VIEW_STORAGE, subjectView); } catch {} }, [subjectView]);
   useEffect(() => { try { localStorage.setItem("ai-study-buddy-activity", JSON.stringify(activity)); } catch {} }, [activity]);
   const recordActivity = () => setActivity(days => [...days, new Date().toLocaleDateString("sv-SE")]);
   const subject = subjects.find(x => x.id === selected);
@@ -446,8 +456,10 @@ export default function Home() {
       <div className="workspace-hero" data-reveal><div><div className="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО <span className="hero-index">/ 01</span></div><h1>Мои<br/><em>предметы.</em></h1><p className="muted">Место, где лекции превращаются в понимание. Выберите тему, с которой продолжим.</p></div><div className="workspace-aside"><span className="aside-index">ВАША БИБЛИОТЕКА</span><strong>{String(subjects.length).padStart(2,"0")}<small> направлений</small></strong><button className="btn" onClick={()=>setModal("subject")}>＋ Добавить предмет</button></div></div>
       <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
       <ActivityMap days={activity}/>
-      <div className="course-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span></div>
-      {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">ЗАМЕТКА / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
+      <div className="course-heading library-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><div className="library-tools"><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span><div className="view-switch" role="group" aria-label="Вид предметов">
+        {([{id:"list",label:"Список",Icon:AlignJustify},{id:"compact",label:"Две колонки",Icon:Grid2X2},{id:"tiles",label:"Крупные плитки",Icon:LayoutGrid}] as const).map(({id,label,Icon})=><button key={id} type="button" className={"view-switch-button"+(subjectView===id?" active":"")} aria-label={label} title={label} aria-pressed={subjectView===id} onClick={()=>setSubjectView(id)}><Icon size={16} strokeWidth={1.7}/></button>)}
+      </div></div></div>
+      {subjects.length ? <div className={"grid subject-library view-"+subjectView}>{subjects.map((x,i)=><button className="subject-card" key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">ЗАМЕТКА / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
       <div className="head subject-detail-head">
         <div>
