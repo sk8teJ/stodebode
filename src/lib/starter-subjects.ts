@@ -1,3 +1,5 @@
+import { starterLectureContent } from "./starter-lecture-content";
+
 export type SeedLecture = { id: string; title: string; content: string; kind: "demo" };
 export type SeedSubject = { id: string; name: string; lectures: SeedLecture[]; attempts: []; messages: [] };
 const courses: [string,string,string[]][] = [
@@ -16,7 +18,7 @@ export const starterSubjects: SeedSubject[] = courses.map(([id,name,titles]) => 
   id: `demo-${id}`, name, attempts: [], messages: [],
   lectures: titles.map((title,index) => ({
     id: `demo-${id}-${index + 1}`, title,
-    content: `Демонстрационный план лекции «${title}» по предмету «${name}». Это заголовок темы, а не учебный конспект. Загрузите свой материал или замените это описание перед вопросами к AI и тестом.`,
+    content: index === 0 ? starterLectureContent[id] : `Демонстрационный план лекции «${title}» по предмету «${name}». Это заголовок темы, а не учебный конспект. Загрузите свой материал или замените это описание перед вопросами к AI и тестом.`,
     kind: "demo" as const
   }))
 }));

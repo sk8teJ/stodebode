@@ -384,7 +384,7 @@ function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: 
         {[["01","▤","Соберите материалы","Держите лекции каждого предмета в одном месте."],["02","✳","Спросите помощника","Разбирайте сложное с опорой на ваши конспекты."],["03","◉","Проверьте себя","Проходите тесты по темам из лекций."],["04","↗","Повторите главное","Увидьте ошибки и составьте план повторения."]].map(([n,s,t,d])=><div className="step" data-reveal key={n}><div className="number">{n}</div><div className="symbol">{s}</div><h3>{t}</h3><p>{d}</p></div>)}
       </div></section>
       <section id="workspace" className="feature shell" data-reveal><div><div className="eyebrow">Пространство для учёбы</div><h2>Всё на своих местах.</h2><p>Отдельный контекст для каждого предмета. Материалы, вопросы, тесты и результаты связаны между собой, чтобы подготовка была последовательной.</p><button className="btn light" onClick={onOpen}>Открыть пространство ↗</button></div><div className="preview" data-reveal><header>✳ AI Study Buddy <span style={{float:"right",color:"#89948b"}}>Мои предметы / Биология</span></header><h3 style={{font:"27px Georgia,serif",margin:"25px 0 15px"}}>Биология</h3><div className="preview-row">▤ &nbsp; Строение клетки <span>Лекция 01</span></div><div className="preview-row">▤ &nbsp; Клеточный цикл <span>Лекция 02</span></div><div className="preview-row">✳ &nbsp; Что стоит повторить? <span>Спросить помощника</span></div><div className="preview-row">◉ &nbsp; Проверка знаний <span>Начать тест</span></div></div></section>
-    </main><footer className="footer"><div className="footer-meta"><span>© AI STUDY BUDDY / 2026</span><span>СОЗДАНО ИЗ ЛЮБОПЫТСТВА ↗</span></div><strong>УЧИСЬ<br/>С ФОКУСОМ.</strong><div className="footer-bottom"><span>От лекции к пониманию.</span><span>01 — 04 / ПОДГОТОВКА</span></div></footer>
+    </main><footer className="footer"><div className="footer-meta"><span>© AI STUDY BUDDY / 2026</span><span>СОЗДАНО ИЗ ЛЮБОПЫТСТВА ↗</span></div><strong><span>УЧИСЬ</span><span>С ФОКУСОМ.</span></strong><div className="footer-bottom"><span>От лекции к пониманию.</span><span>01 — 04 / ПОДГОТОВКА</span></div></footer>
   </>;
 }
 
@@ -413,7 +413,19 @@ export default function Home() {
   }, []);
   const [subjects, setSubjects] = useState<Subject[]>(() => {
     if (typeof window === "undefined") return starterSubjects;
-    try { const value = JSON.parse(localStorage.getItem(STORAGE) || "[]"); const saved = Array.isArray(value) ? value : []; const unique = saved.filter((item: Subject, index: number, list: Subject[]) => item && item.name && list.findIndex(candidate => candidate.name.trim().toLowerCase() === item.name.trim().toLowerCase()) === index); return [...starterSubjects.filter(demo => !unique.some((item: Subject) => item.id === demo.id)), ...unique]; } catch { return starterSubjects; }
+    try {
+      const value = JSON.parse(localStorage.getItem(STORAGE) || "[]");
+      const saved = Array.isArray(value) ? value : [];
+      const unique = saved.filter((item: Subject, index: number, list: Subject[]) => item && item.name && list.findIndex(candidate => candidate.name.trim().toLowerCase() === item.name.trim().toLowerCase()) === index);
+      const migrated = unique.map((item: Subject) => {
+        const demo = starterSubjects.find(seed => seed.id === item.id);
+        const firstDemoLecture = demo?.lectures[0];
+        if (!firstDemoLecture) return item;
+        const lectures = Array.isArray(item.lectures) ? item.lectures : [];
+        return { ...item, lectures: lectures.map(lecture => lecture.id === firstDemoLecture.id ? { ...lecture, content: firstDemoLecture.content } : lecture) };
+      });
+      return [...starterSubjects.filter(demo => !migrated.some((item: Subject) => item.id === demo.id)), ...migrated];
+    } catch { return starterSubjects; }
   });
   const [activity, setActivity] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
