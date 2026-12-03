@@ -492,14 +492,13 @@ export default function Home() {
       const sentQuestion = question.trim();
       if (mode === "chat") { update(subject.id, x => ({...x,messages:[...x.messages,{role:"user",text:sentQuestion}]})); setQuestion(""); }
       const demoMode = sourceLectures.some(lecture => lecture.kind === "demo");
-      if (demoMode) {
-        const data = mode === "chat" ? { text: demoAnswer(subject.name, sourceLectures, sentQuestion) } : { questions: demoQuiz(subject.name, sourceLectures, count) };
-        if (mode === "chat") update(subject.id, x => ({...x,messages:[...x.messages,{role:"ai",text:data.text}]}));
-        else { setQuiz(data.questions); setAnswers({}); setFinished(false); }
+      const response = await fetch("/api/ai", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode,lectures:sourceLectures.map(({title,content})=>({title,content})),question:sentQuestion,count})});
+      const data = await response.json();
+      if (!response.ok) {
+        if (!(demoMode && response.status === 503)) throw new Error(data.error || "Ошибка AI-сервиса");
+        if (mode === "chat") update(subject.id, x => ({...x,messages:[...x.messages,{role:"ai",text:demoAnswer(subject.name, sourceLectures, sentQuestion)}]}));
+        else { setQuiz(demoQuiz(subject.name, sourceLectures, count)); setAnswers({}); setFinished(false); }
       } else {
-        const response = await fetch("/api/ai", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode,lectures:sourceLectures.map(({title,content})=>({title,content})),question:sentQuestion,count})});
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Ошибка AI-сервиса");
         if (mode === "chat") update(subject.id, x => ({...x,messages:[...x.messages,{role:"ai",text:data.text}]}));
         else { setQuiz(data.questions); setAnswers({}); setFinished(false); }
       }
