@@ -67,7 +67,7 @@ function CursorInk() {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d", { alpha: true });
     if (!canvas || !context || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    type Dab = { x: number; y: number; angle: number; alpha: number; width: number; height: number };
+    type Dab = { x: number; y: number; speed: number; alpha: number; size: number };
     const pending: Dab[] = [];
     const pointer = { x: -1, y: -1, lastX: -1, lastY: -1, scroll: window.scrollY, active: false };
     let frame = 0;
@@ -76,16 +76,24 @@ function CursorInk() {
     let energy = 0;
     let previousWidth = 0;
     let previousHeight = 0;
-    const sprite = document.createElement("canvas");
-    sprite.width = sprite.height = 128;
-    const spriteContext = sprite.getContext("2d");
-    if (!spriteContext) return;
-    const glow = spriteContext.createRadialGradient(64, 64, 2, 64, 64, 62);
-    glow.addColorStop(0, "rgba(226,247,189,.30)");
-    glow.addColorStop(.24, "rgba(198,243,107,.19)");
-    glow.addColorStop(1, "rgba(198,243,107,0)");
-    spriteContext.fillStyle = glow;
-    spriteContext.fillRect(0, 0, 128, 128);
+    const makeGlow = (core: string, halo: string) => {
+      const sprite = document.createElement("canvas");
+      sprite.width = sprite.height = 128;
+      const spriteContext = sprite.getContext("2d");
+      if (!spriteContext) return sprite;
+      const glow = spriteContext.createRadialGradient(64, 64, 1, 64, 64, 63);
+      glow.addColorStop(0, core);
+      glow.addColorStop(.28, halo);
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      spriteContext.fillStyle = glow;
+      spriteContext.fillRect(0, 0, 128, 128);
+      return sprite;
+    };
+    const glowSprites = [
+      makeGlow("rgba(239,255,202,.28)", "rgba(190,239,105,.2)"),
+      makeGlow("rgba(255,242,219,.4)", "rgba(255,143,69,.31)"),
+      makeGlow("rgba(255,225,211,.5)", "rgba(255,71,49,.42)"),
+    ];
     const resize = () => {
       // Match the previously approved canvas resolution and coordinate space.
       scale = Math.min(.55, 900 / Math.max(innerWidth, innerHeight), devicePixelRatio || 1);
@@ -99,9 +107,8 @@ function CursorInk() {
       energy = 0;
       pending.length = 0;
     };
-    const addDab = (x: number, y: number, dx: number, dy: number) => {
-      const speed = Math.min(1, Math.hypot(dx, dy) / 42);
-      pending.push({ x, y, angle: Math.atan2(dy, dx), alpha: .65, width: (22 + speed * 42) * (1 + speed * .75) * 6.6, height: (22 + speed * 42) * .52 * 6.6 });
+    const addDab = (x: number, y: number, speed: number) => {
+      pending.push({ x, y, speed, alpha: .54 + speed * .2, size: 142 + speed * 82 });
       if (pending.length > 180) pending.splice(0, pending.length - 180);
       energy = 1;
     };
@@ -114,9 +121,10 @@ function CursorInk() {
       const dy = pointer.lastY < 0 ? 0 : y - pointer.lastY;
       const distance = Math.hypot(dx, dy);
       const steps = Math.min(16, Math.ceil(distance / 13));
+      const speed = Math.min(1, distance / 55);
       for (let index = 1; index <= steps; index++) {
         const ratio = index / steps;
-        addDab(pointer.lastX < 0 ? x : pointer.lastX + dx * ratio, pointer.lastY < 0 ? y : pointer.lastY + dy * ratio, dx, dy);
+        addDab(pointer.lastX < 0 ? x : pointer.lastX + dx * ratio, pointer.lastY < 0 ? y : pointer.lastY + dy * ratio, speed);
       }
       pointer.lastX = pointer.x = x;
       pointer.lastY = pointer.y = y;
@@ -128,7 +136,7 @@ function CursorInk() {
       if (!pointer.active || pointer.x < 0) return;
       const delta = scrollY - pointer.scroll;
       pointer.scroll = scrollY;
-      if (Number.isFinite(delta) && Math.abs(delta) > 1) addDab(pointer.x, pointer.y, 0, Math.max(-42, Math.min(42, delta * .14)));
+      if (Number.isFinite(delta) && Math.abs(delta) > 1) addDab(pointer.x, pointer.y, Math.min(1, Math.abs(delta) * .14 / 55));
       if (!frame && energy > .004) frame = requestAnimationFrame(draw);
     };
     function draw(now: number) {
@@ -138,20 +146,19 @@ function CursorInk() {
       if (innerWidth !== previousWidth || innerHeight !== previousHeight) resize();
       context.setTransform(scale, 0, 0, scale, 0, 0);
       context.globalCompositeOperation = "destination-out";
-      context.globalAlpha = 1 - Math.exp(-dt / 140);
+      context.globalAlpha = 1 - Math.exp(-dt / 180);
       context.fillStyle = "#000";
       context.fillRect(0, 0, innerWidth, innerHeight);
       context.globalCompositeOperation = "screen";
       for (const dab of pending) {
         context.globalAlpha = dab.alpha;
         context.setTransform(scale, 0, 0, scale, 0, 0);
-        context.translate(dab.x, dab.y);
-        context.rotate(dab.angle);
-        context.filter = "none";
-        context.drawImage(sprite, -dab.width / 2, -dab.height / 2, dab.width, dab.height);
+        const spriteIndex = dab.speed < .28 ? 0 : dab.speed < .68 ? 1 : 2;
+        const sprite = glowSprites[spriteIndex];
+        context.drawImage(sprite, dab.x - dab.size / 2, dab.y - dab.size / 2, dab.size, dab.size);
       }
       pending.length = 0;
-      energy *= Math.exp(-dt / 140);
+      energy *= Math.exp(-dt / 180);
       context.globalCompositeOperation = "source-over";
       context.globalAlpha = 1;
       if (energy > .025 || pending.length) frame = requestAnimationFrame(draw);
