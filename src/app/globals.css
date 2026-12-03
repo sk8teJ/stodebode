@@ -334,7 +334,7 @@ body { background:var(--canvas); color:var(--text); }
 .hero h1 > .hero-title-line { display:block; }
 .hero h1 .hero-glyph { display:inline-block; white-space:pre; }
 .hero h1 em { color:var(--accent); font-family:inherit; font-weight:400; }
-.hero-title.is-intro-covered { opacity:0; }
+.hero-title.is-intro-covered { visibility:hidden; }
 .hero-intro { display:flex; align-items:end; justify-content:space-between; gap:28px; margin:22px 0 27px; }
 .hero p { max-width:440px; margin:0; color:var(--text); font-size:15px; line-height:1.55; }
 .actions { gap:18px; margin:0; }
@@ -551,6 +551,10 @@ body { isolation:isolate; background:#000; }
 @media(max-width:560px) { .subject-card,.subject-card:nth-child(odd),.subject-card:nth-child(even) { grid-template-columns:62px 43px minmax(0,1fr) 20px; gap:4px 8px; min-height:96px; }.subject-card-art { min-height:66px; }.subject-card-art .art-index { left:4px; bottom:4px; font-size:6px; }.subject-card h3 { font-size:20px; }.course-index strong { font-size:39px; } }
 @media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse) { .cursor-ink { display:none; } }
 
+/* A single flight layer keeps each moving glyph independent of the intro layout. */
+.intro-flight-layer { position:fixed; z-index:70; inset:0; overflow:visible; pointer-events:none; }
+.intro-flight-glyph { position:fixed; display:inline-block; margin:0; padding:0; transform-origin:top left; white-space:pre; }
+
 /* Subject library layouts and still artwork. */
 .library-heading { align-items:end; }
 .library-tools { display:flex; align-items:end; justify-content:space-between; gap:20px; width:min(560px,58%); }
@@ -619,6 +623,29 @@ body { isolation:isolate; background:#000; }
  .subject-library.view-tiles .subject-card h3 { grid-column:1; font-size:19px; }
  .subject-library.view-tiles .subject-card p { grid-column:1; font-size:9px; }
  .subject-library.view-tiles .course-arrow { grid-column:2; grid-row:2/4; font-size:18px; }
+}
+
+/* Tile cards keep index, title, counts, and navigation in separate rows. */
+.subject-library.view-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.subject-library.view-tiles .subject-card,.subject-library.view-tiles .subject-card:nth-child(odd),.subject-library.view-tiles .subject-card:nth-child(even) { grid-template-columns:minmax(0,1fr) 26px; grid-template-rows:108px auto auto auto; align-items:start; min-height:238px; padding:14px 16px 16px; border:1px solid #34352f; gap:8px 10px; }
+.subject-library.view-tiles .subject-card:hover { padding:14px 16px 16px; background:#10110e; }
+.subject-library.view-tiles .subject-card-art { grid-column:1/-1; grid-row:1; width:100%; min-height:0; }
+.subject-library.view-tiles .course-index { display:flex; grid-column:1; grid-row:2; flex-direction:row; align-items:baseline; gap:8px; align-self:end; margin:0; }
+.subject-library.view-tiles .course-index strong { font-size:20px; line-height:1; }
+.subject-library.view-tiles .course-index small { margin:0; font-size:9px; }
+.subject-library.view-tiles .subject-card h3 { grid-column:1; grid-row:3; align-self:start; margin:0; font-size:clamp(22px,2.2vw,30px); line-height:1.04; overflow-wrap:anywhere; text-wrap:balance; }
+.subject-library.view-tiles .subject-card p { grid-column:1; grid-row:4; align-self:start; margin:0; font-size:11px; line-height:1.35; }
+.subject-library.view-tiles .course-arrow { position:static; grid-column:2; grid-row:3/5; align-self:center; font-size:21px; }
+@media(max-width:900px) { .subject-library.view-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:640px) {
+ .subject-library.view-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .subject-library.view-tiles .subject-card,.subject-library.view-tiles .subject-card:nth-child(odd),.subject-library.view-tiles .subject-card:nth-child(even) { grid-template-rows:78px auto auto auto; min-height:192px; padding:9px; gap:7px; }
+ .subject-library.view-tiles .subject-card:hover { padding:9px; }
+ .subject-library.view-tiles .course-index strong { font-size:16px; }
+ .subject-library.view-tiles .course-index small { font-size:8px; }
+ .subject-library.view-tiles .subject-card h3 { font-size:clamp(16px,4.2vw,21px); line-height:1.05; }
+ .subject-library.view-tiles .subject-card p { font-size:9px; }
+ .subject-library.view-tiles .course-arrow { font-size:17px; }
 }
 
 /* Subject and lecture surfaces: a single editorial system from overview to source text. */

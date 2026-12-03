@@ -290,6 +290,8 @@ function IntroSequence({ exiting, onSkip, heroTitleRef }: { exiting: boolean; on
   const brandRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!exiting || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let flightLayer: HTMLDivElement | null = null;
+    const flights: Animation[] = [];
     const stack = stackRef.current;
     const stackTarget = document.querySelector<HTMLElement>(".hero-study-stack");
     if (stack && stackTarget) {
@@ -312,29 +314,44 @@ function IntroSequence({ exiting, onSkip, heroTitleRef }: { exiting: boolean; on
       return target ? [{ glyph, target, index, from: glyph.getBoundingClientRect(), to: target.getBoundingClientRect(), style: getComputedStyle(target) }] : [];
     });
     if (!letters.length) return;
+
+    flightLayer = document.createElement("div");
+    flightLayer.className = "intro-flight-layer";
+    flightLayer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(flightLayer);
     brand.classList.add("is-flight");
     brand.style.animation = "none";
     letters.forEach(({ glyph, index, from, to, style }) => {
-      Object.assign(glyph.style, {
-        position: "fixed", left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`,
-        margin: "0", padding: "0", display: "inline-block", verticalAlign: "top", zIndex: "60",
-        transformOrigin: "top left", whiteSpace: "pre", fontFamily: style.fontFamily, fontSize: style.fontSize,
+      const dx = from.left - to.left;
+      const dy = from.top - to.top;
+      const initialTransform = `translate3d(${dx}px,${dy}px,0) scale(${from.width / to.width},${from.height / to.height})`;
+      const flyer = document.createElement("span");
+      flyer.className = "intro-flight-glyph";
+      flyer.textContent = glyph.textContent;
+      Object.assign(flyer.style, {
+        left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`,
+        transform: initialTransform,
+        fontFamily: style.fontFamily, fontSize: style.fontSize,
         fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight,
         letterSpacing: style.letterSpacing, color: style.color
       });
-      const dx = from.left - to.left;
-      const dy = from.top - to.top;
-      const angle = (index % 2 ? 1 : -1) * (18 + (index % 4) * 7);
-      const arc = 28 + (index % 4) * 12;
-      const drift = (index % 2 ? 1 : -1) * (18 + (index % 3) * 7);
-      glyph.animate([
-        { offset: 0, transform: `translate3d(${dx}px,${dy}px,0) scale(${from.width / to.width},${from.height / to.height}) rotate(${angle}deg)` },
-        { offset: .42, transform: `translate3d(${dx * .43 + drift}px,${dy * .43 - arc}px,0) scale(1.08,1.08) rotate(${-angle * .38}deg)` },
-        { offset: .76, transform: "translate3d(0,9px,0) scale(1.16,.78) rotate(-3deg)" },
-        { offset: .89, transform: "translate3d(0,-4px,0) scale(.94,1.12) rotate(1deg)" },
+      flightLayer?.appendChild(flyer);
+      const angle = (index % 2 ? 1 : -1) * (2 + (index % 3));
+      const arc = 18 + (index % 4) * 5;
+      const drift = (index % 2 ? 1 : -1) * (7 + (index % 3) * 3);
+      flights.push(flyer.animate([
+        { offset: 0, transform: `translate3d(${dx}px,${dy}px,0) scale(${from.width / to.width},${from.height / to.height})` },
+        { offset: .48, transform: `translate3d(${dx * .46 + drift}px,${dy * .46 - arc}px,0) scale(1.035) rotate(${angle}deg)` },
+        { offset: .84, transform: `translate3d(${dx * .07}px,${dy * .07 + 2}px,0) scale(.985) rotate(${-angle * .25}deg)` },
+        { offset: .93, transform: "translate3d(0,-2px,0) scale(1.025,.99)" },
         { offset: 1, transform: "translate3d(0,0,0) scale(1,1) rotate(0deg)" }
-      ], { duration: 720, delay: index * 18, easing: "cubic-bezier(.22,.85,.25,1)", fill: "forwards" });
+      ], { duration: 840, delay: index * 14, easing: "cubic-bezier(.42,0,.2,1)", fill: "forwards" }));
     });
+    brand.style.visibility = "hidden";
+    return () => {
+      flights.forEach(flight => flight.cancel());
+      flightLayer?.remove();
+    };
   }, [exiting, heroTitleRef]);
   return <div className={"intro-screen"+(exiting?" is-exiting":"")} role="status" aria-label="Загрузка учебного пространства">
     <div className="intro-topline"><span>УЧЕБНЫЙ ПЛАН / 001</span><span>ФОКУС — ЭТО ПРИВЫЧКА</span></div>
