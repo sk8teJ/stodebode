@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
-import { BookOpen, ArrowRight, Trash2, FileText, MessageCircle, ListChecks, ChartNoAxesColumn, X } from "lucide-react";
+import { BookOpen, ArrowRight, Trash2, FileText, FileSpreadsheet, FileType2, MessageCircle, ListChecks, ChartNoAxesColumn, ChevronDown, X } from "lucide-react";
 import { starterSubjects } from "@/lib/starter-subjects";
 import { parseMaterial } from "@/lib/parse-material";
 import { demoAnswer, demoQuiz } from "@/lib/demo-provider";
@@ -33,6 +33,13 @@ function subjectArtKind(id: string, name: string): SubjectArtKind {
   if (/econom|эконом|финанс/.test(key)) return "economics";
   if (/psychology|психолог/.test(key)) return "psychology";
   return "general";
+}
+
+function LectureFormatIcon({ format, demo }: { format?: string; demo: boolean }) {
+  const normalized = format?.toLowerCase();
+  const Icon = demo ? BookOpen : normalized === "csv" ? FileSpreadsheet : normalized === "docx" ? FileType2 : FileText;
+  const tone = demo ? "demo" : normalized || "text";
+  return <span className={"lecture-format-icon format-" + tone}><Icon size={20} strokeWidth={1.7} aria-hidden="true" /></span>;
 }
 
 function SubjectArtwork({ id, name }: { id: string; name: string }) {
@@ -435,16 +442,50 @@ export default function Home() {
       <div className="course-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span></div>
       {subjects.length ? <div className="grid">{subjects.map((x,i)=><button className="subject-card" data-reveal key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">ЗАМЕТКА / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
-      <div className="head"><div><div className="eyebrow">Учебное пространство</div><h1>{subject.name}</h1><p className="muted">{subject.lectures.length} материалов · {subject.attempts.length} попыток тестирования</p></div>{tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}>＋ Добавить лекцию</button>}</div>
-      <div className="tabs">{([["materials","Материалы"],["chat","AI-помощник"],["quiz","Тест"],["progress","Прогресс"]] as [Tab,string][]).map(([key,label])=><button key={key} className={"tab "+(tab===key?"active":"")} onClick={()=>{setTab(key);setError("");}}>{label}</button>)}</div>
-{tab==="materials" && (subject.lectures.length ? <>
-        <p className="notice">Демо-лекции показывают план курса. Для AI и тестов добавьте собственный текст или файл PDF, DOCX, TXT, MD, CSV.</p>
-        {subject.lectures.map((x,i)=><div className="row" data-reveal key={x.id}><div><strong><FileText size={15} style={{display:"inline",verticalAlign:"middle",marginRight:9}}/>{x.title}</strong><small>Лекция {String(i+1).padStart(2,"0")} · {x.kind==="demo"?"демо-план, без конспекта":(x.format||"ТЕКСТ")+" · "+x.content.length+" символов"}</small></div><div className="row-actions"><button className="icon-btn" onClick={()=>setPreviewLecture(previewLecture===x.id?null:x.id)}>{previewLecture===x.id?"Скрыть":"Открыть"}</button><button className="icon-btn" title="Удалить лекцию" aria-label={"Удалить "+x.title} onClick={()=>update(subject.id,s=>({...s,lectures:s.lectures.filter(l=>l.id!==x.id)}))}><Trash2 size={16}/></button></div>{previewLecture===x.id&&<div className="lecture-preview">{x.content}</div>}</div>)}
-        <p className="muted">Файлы обрабатываются в браузере; хранится извлечённый текст, а не исходный файл.</p>
-      </> : <div className="empty"><FileText size={30}/><h3>Здесь появятся лекции</h3><p>Добавьте лекцию или файл, чтобы задавать вопросы и проходить тесты.</p><button className="btn" onClick={()=>setModal("lecture")}>Добавить лекцию</button></div>)}
-      {tab==="chat" && <><p className="muted">Задайте вопрос по лекции. В демо-режиме ответы подготовлены заранее и привязаны к темам материала.</p><div className="chat">{subject.messages.length ? subject.messages.map((m,i)=><div className={"bubble "+m.role} key={i}>{m.text}</div>) : <div className="muted" style={{textAlign:"center",padding:70}}><MessageCircle size={28}/><p>О чём хотите спросить?</p></div>}</div><div className="compose"><input className="chat-input" value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")callAi("chat")}} placeholder="Например: почему номинальный ВВП растёт?" aria-label="Вопрос помощнику"/><button className="btn" disabled={busy||!subject.lectures.length||!question.trim()} onClick={()=>callAi("chat")}>{busy?"Готовлю ответ…":"Спросить →"}</button></div></>}
-      {tab==="quiz" && <>{!quiz.length ? <div className="empty"><ListChecks size={30}/><h3>Проверьте понимание</h3><p>В демо-режиме вопросы выбираются из подготовленного банка по теме.</p><label className="field" style={{maxWidth:220,margin:"20px auto"}}><span>Количество вопросов</span><input type="number" min={3} max={15} value={count} onChange={e=>setCount(Number(e.target.value))}/></label><button className="btn" disabled={busy||!subject.lectures.length} onClick={()=>callAi("quiz")}>{busy?"Готовлю тест…":"Создать тест"}</button></div> : <><div className="head"><p className="muted">{quiz.length} вопросов из демонстрационного банка</p><button className="btn ghost" onClick={()=>{setQuiz([]);setFinished(false);}}>Новый тест</button></div>{quiz.map((q,i)=><div className="quiz-card" data-reveal key={i}><div className="eyebrow">Вопрос {i+1} / {quiz.length} · {q.topic}</div><h3>{q.question}</h3>{q.options.map((option,j)=><button key={j} disabled={finished} onClick={()=>setAnswers(a=>({...a,[i]:j}))} className={"option "+(answers[i]===j?"selected":"")}>{String.fromCharCode(65+j)}. {option}</button>)}{finished && <p className="notice">{answers[i]===q.answer?"Верно. ":"Верный ответ: "+q.options[q.answer]+". "}{q.explanation}</p>}</div>)}{finished ? <div className="quiz-card"><div className="eyebrow">Результат попытки</div><div className="big-score">{Math.round(quiz.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0)/quiz.length*100)}%</div><p className="muted">Это результат данного теста, а не полная оценка ваших знаний.</p><h3>Что повторить</h3><p className="muted">{[...new Set(quiz.filter((q,i)=>answers[i]!==q.answer).map(q=>q.topic))].join(", ")||"Ошибок нет — попробуйте новый тест позже."}</p></div> : <button className="btn" disabled={Object.keys(answers).length!==quiz.length} onClick={finishQuiz}>Завершить тест →</button>}</>}</>}
-      {tab==="progress" && <><div className="eyebrow">История обучения</div><h2 style={{fontSize:30,letterSpacing:"-.05em"}}>Ваши попытки</h2>{subject.attempts.length ? <>{subject.attempts.map(a=><div className="row" key={a.id}><div><strong>{new Date(a.date).toLocaleDateString("ru-RU")} · {a.score} из {a.total}</strong><small>{a.weakTopics.length?"Повторить: "+a.weakTopics.join(", "):"Все ответы верны"}</small></div><strong>{Math.round(a.score/a.total*100)}%</strong></div>)}<p className="notice">План повторения: начните с тем, в которых были ошибки, перечитайте соответствующие лекции и пройдите новый тест.</p></> : <div className="empty"><ChartNoAxesColumn size={30}/><h3>Прогресс начнётся с первого теста</h3><p>После проверки здесь появятся результаты и темы для повторения.</p></div>}</>}
+      <div className="head subject-detail-head">
+        <div>
+          <div className="eyebrow">ПРЕДМЕТ / {String(subjects.findIndex(item => item.id === subject.id) + 1).padStart(2, "0")}</div>
+          <h1>{subject.name}</h1>
+          <p className="muted">Материалов: {subject.lectures.length} · Проверок знаний: {subject.attempts.length}</p>
+        </div>
+        {tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}><FileText size={16}/>Добавить лекцию</button>}
+      </div>
+      <nav className="tabs subject-tabs" aria-label="Разделы предмета">
+        <button className={"tab "+(tab==="materials"?"active":"")} onClick={()=>{setTab("materials");setError("");}}><BookOpen size={16}/>Лекции</button>
+        <button className={"tab "+(tab==="chat"?"active":"")} onClick={()=>{setTab("chat");setError("");}}><MessageCircle size={16}/>Помощник</button>
+        <button className={"tab "+(tab==="quiz"?"active":"")} onClick={()=>{setTab("quiz");setError("");}}><ListChecks size={16}/>Проверка знаний</button>
+        <button className={"tab "+(tab==="progress"?"active":"")} onClick={()=>{setTab("progress");setError("");}}><ChartNoAxesColumn size={16}/>Прогресс</button>
+      </nav>
+      {tab==="materials" && (subject.lectures.length ? <section className="subject-content lecture-list" aria-label="Лекции предмета">
+        {subject.lectures.some(lecture => lecture.kind === "demo") && <div className="subject-note"><BookOpen size={17}/><p>В демо-библиотеке показан план курса. Добавьте конспект или лекцию, чтобы заниматься по собственным материалам.</p></div>}
+        {subject.lectures.map((x,i)=>{
+          const expanded = previewLecture === x.id;
+          const format = x.kind === "demo" ? "План курса" : x.format || "Текст";
+          return <article className={"lecture-item"+(expanded?" is-expanded":"")} data-reveal key={x.id}>
+            <LectureFormatIcon format={x.format} demo={x.kind==="demo"}/>
+            <div className="lecture-main">
+              <div className="lecture-title-line"><span className="lecture-number">{String(i+1).padStart(2,"0")}</span><h2>{x.title}</h2></div>
+              <div className="lecture-meta"><span>{format}</span><span>{x.kind==="demo"?"Учебный план":x.content.length.toLocaleString("ru-RU")+" знаков"}</span></div>
+            </div>
+            <div className="lecture-actions">
+              <button className="lecture-open" aria-expanded={expanded} onClick={()=>setPreviewLecture(expanded?null:x.id)}>{expanded?"Свернуть":"Читать"}<ChevronDown size={16}/></button>
+              <button className="lecture-delete" title="Удалить лекцию" aria-label={"Удалить лекцию «"+x.title+"»"} onClick={()=>update(subject.id,s=>({...s,lectures:s.lectures.filter(l=>l.id!==x.id)}))}><Trash2 size={16}/></button>
+            </div>
+            {expanded&&<div className="lecture-preview">
+              <div className="lecture-preview-head"><span>ТЕКСТ / {format.toUpperCase()}</span><span>{x.content.length.toLocaleString("ru-RU")} знаков</span></div>
+              <p>{x.content}</p>
+            </div>}
+          </article>;
+        })}
+        <p className="materials-footnote">Загруженные файлы разбираются в браузере. В пространстве сохраняется извлечённый текст.</p>
+      </section> : <div className="empty subject-empty"><BookOpen size={30}/><h3>Добавьте первую лекцию</h3><p>Загрузите файл или вставьте текст — здесь будет собрана библиотека материалов по предмету.</p><button className="btn" onClick={()=>setModal("lecture")}><FileText size={16}/>Добавить лекцию</button></div>)}
+      {tab==="chat" && <section className="subject-content chat-section"><p className="muted">Задайте вопрос по материалам предмета. В демо-режиме ответы подготовлены заранее.</p><div className="chat">{subject.messages.length ? subject.messages.map((m,i)=><div className={"bubble "+m.role} key={i}>{m.text}</div>) : <div className="chat-empty"><MessageCircle size={28}/><p>Начните с вопроса по лекции</p><span>Помощник будет опираться на материалы этого предмета.</span></div>}</div><div className="compose"><input className="chat-input" value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")callAi("chat")}} placeholder="Например: объясни главную идею темы…" aria-label="Вопрос помощнику"/><button className="btn" disabled={busy||!subject.lectures.length||!question.trim()} onClick={()=>callAi("chat")}>{busy?"Готовлю ответ…":"Спросить"}<ArrowRight size={15}/></button></div></section>}
+      {tab==="quiz" && <section className="subject-content quiz-section">{!quiz.length ? <div className="empty quiz-start"><ListChecks size={30}/><h3>Проверьте понимание</h3><p>Соберите короткий тест по темам и материалам этого предмета.</p><label className="field"><span>Количество вопросов</span><input type="number" min={3} max={15} value={count} onChange={e=>setCount(Number(e.target.value))}/></label><button className="btn" disabled={busy||!subject.lectures.length} onClick={()=>callAi("quiz")}>{busy?"Готовлю тест…":"Составить тест"}<ArrowRight size={15}/></button></div> : <>
+        <div className="quiz-toolbar"><span>{quiz.length} вопросов · тренировочная попытка</span><button className="btn ghost" onClick={()=>{setQuiz([]);setFinished(false);}}>Завершить просмотр</button></div>
+        {quiz.map((q,i)=><article className="quiz-card" data-reveal key={i}><div className="eyebrow">ВОПРОС {String(i+1).padStart(2,"0")} / {String(quiz.length).padStart(2,"0")} <span className="quiz-topic">· {q.topic}</span></div><h3>{q.question}</h3><div className="quiz-options">{q.options.map((option,j)=><button key={j} disabled={finished} onClick={()=>setAnswers(a=>({...a,[i]:j}))} className={"option "+(answers[i]===j?"selected":"")}><span className="option-letter">{String.fromCharCode(65+j)}</span><span>{option}</span></button>)}</div>{finished && <p className="notice">{answers[i]===q.answer?"Верно. ":"Верный ответ: "+q.options[q.answer]+". "}{q.explanation}</p>}</article>)}
+        {finished ? <div className="quiz-card quiz-result"><div className="eyebrow">РЕЗУЛЬТАТ ПОПЫТКИ</div><div className="big-score">{Math.round(quiz.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0)/quiz.length*100)}%</div><p>Это результат текущего теста, а не общая оценка знаний.</p><h3>Темы для повторения</h3><p>{[...new Set(quiz.filter((q,i)=>answers[i]!==q.answer).map(q=>q.topic))].join(", ")||"Ошибок нет — можно перейти к следующей теме."}</p><button className="btn ghost" onClick={()=>{setQuiz([]);setFinished(false);}}>К экрану теста</button></div> : <button className="btn quiz-submit" disabled={Object.keys(answers).length!==quiz.length} onClick={finishQuiz}>Проверить ответы<ArrowRight size={15}/></button>}
+      </>}</section>}
+      {tab==="progress" && <section className="subject-content progress-section"><div className="progress-heading"><div className="eyebrow">ВАША ПРАКТИКА</div><h2>История проверок</h2><p>Результаты попыток и темы, к которым стоит вернуться.</p></div>{subject.attempts.length ? <><div className="progress-list">{subject.attempts.map(a=><article className="progress-row" key={a.id}><div className="progress-date"><span>{new Date(a.date).toLocaleDateString("ru-RU",{day:"2-digit",month:"short"})}</span><small>{a.score} из {a.total} верных ответов</small></div><div className="progress-topics">{a.weakTopics.length ? <><span>ПОВТОРИТЬ</span><strong>{a.weakTopics.join(", ")}</strong></> : <strong>Все ответы верны</strong>}</div><strong className="progress-score">{Math.round(a.score/a.total*100)}%</strong></article>)}</div><div className="subject-note progress-note"><BookOpen size={17}/><p>Начните повторение с тем, где были ошибки, затем пройдите новый тест.</p></div></> : <div className="empty"><ChartNoAxesColumn size={30}/><h3>Начните с первой проверки</h3><p>После теста здесь появятся ваши результаты и темы для повторения.</p><button className="btn" onClick={()=>setTab("quiz")}><ListChecks size={16}/>Перейти к тесту</button></div>}</section>}
       {error&&<div className="error" role="alert">{error}</div>}
     </>}</main></div>
     {modal&&<div className="modal-bg" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><div ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-label={modal==="subject"?"Новый предмет":"Новая лекция"}>
