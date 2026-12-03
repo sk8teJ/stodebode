@@ -281,7 +281,11 @@ function StudyCardStack({ className, stackRef }: { className: string; stackRef?:
   </div>;
 }
 
-function IntroSequence({ exiting, onSkip, heroTitleRef }: { exiting: boolean; onSkip: () => void; heroTitleRef: RefObject<HTMLHeadingElement | null> }) {
+function LetterRun({ text, className, startIndex = 0 }: { text: string; className: string; startIndex?: number }) {
+  return Array.from(text).map((letter, index) => <span className={className} data-glyph={startIndex + index} key={startIndex + index}>{letter === " " ? "\u00a0" : letter}</span>);
+}
+
+function IntroSequence({ exiting, onSkip, heroTitleRef }: { exiting: boolean; onSkip: () => void; heroTitleRef?: RefObject<HTMLHeadingElement | null> }) {
   const stackRef = useRef<HTMLDivElement>(null);
   const brandRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -300,35 +304,41 @@ function IntroSequence({ exiting, onSkip, heroTitleRef }: { exiting: boolean; on
     }
 
     const brand = brandRef.current;
-    const heroTitle = heroTitleRef.current;
-    const firstLine = brand?.querySelector<HTMLElement>("span");
-    const brandEm = brand?.querySelector<HTMLElement>("em");
-    const heroEm = heroTitle?.querySelector<HTMLElement>("em");
-    if (!brand || !heroTitle || !firstLine || !brandEm || !heroEm) return;
-
-    const from = brand.getBoundingClientRect();
-    const to = heroTitle.getBoundingClientRect();
-    const titleStyle = getComputedStyle(heroTitle);
-    const emStyle = getComputedStyle(heroEm);
-    brand.classList.add("is-flight");
-    Object.assign(brand.style, {
-      position: "fixed", left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`,
-      margin: "0", display: "block", zIndex: "60", overflow: "hidden", textAlign: "left",
-      transformOrigin: "top left", fontFamily: titleStyle.fontFamily, fontSize: titleStyle.fontSize,
-      fontWeight: titleStyle.fontWeight, lineHeight: titleStyle.lineHeight, letterSpacing: titleStyle.letterSpacing,
-      color: titleStyle.color, whiteSpace: "normal", animation: "none"
+    const heroTitle = heroTitleRef?.current;
+    if (!brand || !heroTitle) return;
+    const destinations = new Map([...heroTitle.querySelectorAll<HTMLElement>(".hero-glyph")].map(glyph => [glyph.dataset.glyph, glyph]));
+    const letters = [...brand.querySelectorAll<HTMLElement>(".intro-glyph")].flatMap((glyph, index) => {
+      const target = destinations.get(glyph.dataset.glyph);
+      return target ? [{ glyph, target, index, from: glyph.getBoundingClientRect(), to: target.getBoundingClientRect(), style: getComputedStyle(target) }] : [];
     });
-    firstLine.style.display = "block";
-    brandEm.style.cssText = `display:block;color:${emStyle.color};font-family:${emStyle.fontFamily};font-size:${emStyle.fontSize};font-style:${emStyle.fontStyle};font-weight:${emStyle.fontWeight};line-height:${emStyle.lineHeight};letter-spacing:${emStyle.letterSpacing};`;
-    const initialTransform = `translate3d(${from.left - to.left}px,${from.top - to.top}px,0) scale(${from.width / to.width},${from.height / to.height})`;
-    brand.animate([
-      { transform: initialTransform },
-      { transform: "translate3d(0,0,0) scale(1,1)" }
-    ], { duration: 820, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+    if (!letters.length) return;
+    brand.classList.add("is-flight");
+    brand.style.animation = "none";
+    letters.forEach(({ glyph, index, from, to, style }) => {
+      Object.assign(glyph.style, {
+        position: "fixed", left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`,
+        margin: "0", padding: "0", display: "inline-block", verticalAlign: "top", zIndex: "60",
+        transformOrigin: "top left", whiteSpace: "pre", fontFamily: style.fontFamily, fontSize: style.fontSize,
+        fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight,
+        letterSpacing: style.letterSpacing, color: style.color
+      });
+      const dx = from.left - to.left;
+      const dy = from.top - to.top;
+      const angle = (index % 2 ? 1 : -1) * (18 + (index % 4) * 7);
+      const arc = 28 + (index % 4) * 12;
+      const drift = (index % 2 ? 1 : -1) * (18 + (index % 3) * 7);
+      glyph.animate([
+        { offset: 0, transform: `translate3d(${dx}px,${dy}px,0) scale(${from.width / to.width},${from.height / to.height}) rotate(${angle}deg)` },
+        { offset: .42, transform: `translate3d(${dx * .43 + drift}px,${dy * .43 - arc}px,0) scale(1.08,1.08) rotate(${-angle * .38}deg)` },
+        { offset: .76, transform: "translate3d(0,9px,0) scale(1.16,.78) rotate(-3deg)" },
+        { offset: .89, transform: "translate3d(0,-4px,0) scale(.94,1.12) rotate(1deg)" },
+        { offset: 1, transform: "translate3d(0,0,0) scale(1,1) rotate(0deg)" }
+      ], { duration: 720, delay: index * 18, easing: "cubic-bezier(.22,.85,.25,1)", fill: "forwards" });
+    });
   }, [exiting, heroTitleRef]);
   return <div className={"intro-screen"+(exiting?" is-exiting":"")} role="status" aria-label="Загрузка учебного пространства">
     <div className="intro-topline"><span>УЧЕБНЫЙ ПЛАН / 001</span><span>ФОКУС — ЭТО ПРИВЫЧКА</span></div>
-    <div className="intro-center"><div className="intro-brand" ref={brandRef}><span>AI STUDY</span><em>BUDDY.</em></div><StudyCardStack className="intro-stack" stackRef={stackRef}/></div>
+    <div className="intro-center"><div className="intro-brand" ref={brandRef} aria-hidden="true"><span className="intro-word"><LetterRun text="AI STUDY" className="intro-glyph"/></span><em className="intro-word"><LetterRun text="BUDDY." className="intro-glyph" startIndex={9}/></em></div><StudyCardStack className="intro-stack" stackRef={stackRef}/></div>
     <div className="intro-bottom"><span>AI STUDY BUDDY / 01—03</span><button type="button" onClick={onSkip}>ПРОПУСТИТЬ ↗</button></div>
   </div>;
 }
@@ -350,7 +360,7 @@ function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: 
     <Header onOpen={onOpen} />
     <main>
       <section className="hero shell">
-        <div className="hero-copy" data-reveal><div className="eyebrow">САМОСТОЯТЕЛЬНАЯ УЧЁБА / 2026</div><h1 ref={heroTitleRef} className={"hero-title"+(introVisible?" is-intro-covered":"")} aria-hidden={introVisible}><span>AI STUDY</span><em>BUDDY.</em></h1><div className="hero-intro"><p>Учебное пространство, где лекции превращаются в понимание. Материалы, вопросы и повторение — в одном ясном ритме.</p><div className="actions"><button className="btn" data-cursor-label="НАЧАТЬ" onClick={onOpen}>Начать подготовку <ArrowRight size={14} style={{display:"inline",marginLeft:8}} /></button><a className="link" href="#how">Смотреть процесс ↗</a></div></div></div>
+        <div className="hero-copy" data-reveal><div className="eyebrow">САМОСТОЯТЕЛЬНАЯ УЧЁБА / 2026</div><h1 ref={heroTitleRef} className={"hero-title"+(introVisible?" is-intro-covered":"")} aria-label="AI STUDY BUDDY."><span className="hero-title-line" aria-hidden="true"><LetterRun text="AI STUDY" className="hero-glyph"/></span><em className="hero-title-line" aria-hidden="true"><LetterRun text="BUDDY." className="hero-glyph" startIndex={9}/></em></h1><div className="hero-intro"><p>Учебное пространство, где лекции превращаются в понимание. Материалы, вопросы и повторение — в одном ясном ритме.</p><div className="actions"><button className="btn" data-cursor-label="НАЧАТЬ" onClick={onOpen}>Начать подготовку <ArrowRight size={14} style={{display:"inline",marginLeft:8}} /></button><a className="link" href="#how">Смотреть процесс ↗</a></div></div></div>
         <div className="hero-art" data-reveal role="img" aria-label="Три карточки учебных материалов собираются в одном месте"><div className="hero-art-meta"><span>УЧЁБА / ЗАНЯТИЕ 01</span><span>ЧИТАЙ · СПРАШИВАЙ · ПОВТОРЯЙ</span></div><svg className="study-figure" viewBox="0 0 1200 600" role="presentation" aria-hidden="true"><defs><linearGradient id="paper-light" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3f2ec"/><stop offset="1" stopColor="#d9d8d1"/></linearGradient></defs><rect width="1200" height="600" fill="url(#paper-light)"/><circle cx="970" cy="300" r="240" fill="#a1ff45"/><path d="M0 480 258 414 397 427 516 376 657 405 795 359 962 404 1200 351V600H0Z" fill="#c7c6bf"/><path d="M0 508h1200" stroke="#111210" strokeWidth="2"/><path d="M64 126h219M64 145h152" stroke="#111210" strokeWidth="7" opacity=".7"/><text x="64" y="100" fill="#111210" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="700" letterSpacing="4">МЕСТО ДЛЯ ЯСНЫХ МЫСЛЕЙ</text><text x="78" y="558" fill="#111210" fontFamily="Arial,sans-serif" fontSize="15" fontWeight="700" letterSpacing="3">ТРИ ПРЕДМЕТА / ОДНО ПРОСТРАНСТВО</text></svg><StudyCardStack className="hero-study-stack"/><div className="hero-art-stamp">01<br/><span>УЧИСЬ<br/>С ФОКУСОМ</span></div></div>
       </section>
       <section id="how" className="section shell" data-reveal><div className="eyebrow">Один понятный процесс</div><h2>Меньше хаоса.<br />Больше ясности.</h2><div className="steps">
@@ -374,12 +384,12 @@ export default function Home() {
   const [introExiting, setIntroExiting] = useState(false);
   const skipIntro = () => {
     setIntroExiting(true);
-    window.setTimeout(() => setIntroVisible(false), 900);
+    window.setTimeout(() => setIntroVisible(false), 1120);
   };
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setIntroVisible(false); return; }
     const exitTimer = window.setTimeout(() => setIntroExiting(true), 1700);
-    const finishTimer = window.setTimeout(() => setIntroVisible(false), 2650);
+    const finishTimer = window.setTimeout(() => setIntroVisible(false), 2870);
     const skipOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") skipIntro(); };
     window.addEventListener("keydown", skipOnEscape);
     return () => { window.clearTimeout(exitTimer); window.clearTimeout(finishTimer); window.removeEventListener("keydown", skipOnEscape); };
