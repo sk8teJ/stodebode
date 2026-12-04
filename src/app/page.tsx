@@ -17,6 +17,14 @@ type SubjectView = "list" | "compact" | "tiles";
 const STORAGE = "ai-study-buddy-v1";
 const SUBJECT_VIEW_STORAGE = "ai-study-buddy-subject-view";
 
+function isCourseOutline(lecture: Lecture) {
+  return lecture.kind === "demo" && lecture.content.startsWith("Демонстрационный план лекции ");
+}
+
+function isReadyStudyMaterial(lecture: Lecture) {
+  return !isCourseOutline(lecture);
+}
+
 function Header({ onOpen, onSection, workspace = false, subjectName }: { onOpen: () => void; onSection?: (id: string) => void; workspace?: boolean; subjectName?: string }) {
   return <header className={"header shell"+(workspace?" workspace-header":"")}><Link className="logo" href="/"><span className="mark">✳</span><span>AI STUDY BUDDY</span></Link>{workspace ? <><nav className="nav workspace-nav"><button className={!subjectName?"current":""} onClick={onOpen}>ПРЕДМЕТЫ</button>{subjectName&&<span className="nav-current">{subjectName}</span>}</nav><span className="workspace-caption">УЧИСЬ / С ФОКУСОМ</span></> : <nav className="nav"><a href="#how" onClick={onSection ? e => {e.preventDefault();onSection("how");} : undefined}>ПРОЦЕСС</a><a href="#workspace" onClick={onSection ? e => {e.preventDefault();onSection("workspace");} : undefined}>ВОЗМОЖНОСТИ</a><button className="btn" onClick={onOpen}>ОТКРЫТЬ ПРОСТРАНСТВО ↗</button></nav>}</header>;
 }
@@ -71,7 +79,7 @@ function CursorInk() {
     if (!canvas || !context || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     type Dab = { x: number; y: number; speed: number; alpha: number; size: number };
     const pending: Dab[] = [];
-    const pointer = { x: -1, y: -1, lastX: -1, lastY: -1, scroll: window.scrollY, active: false };
+    const pointer = { x: -1, y: -1, lastX: -1, lastY: -1 };
     let frame = 0;
     let scale = 1;
     let lastFrame = 0;
@@ -92,9 +100,9 @@ function CursorInk() {
       return sprite;
     };
     const glowSprites = [
-      makeGlow("rgba(239,255,202,.28)", "rgba(190,239,105,.2)"),
-      makeGlow("rgba(255,242,219,.4)", "rgba(255,143,69,.31)"),
-      makeGlow("rgba(255,225,211,.5)", "rgba(255,71,49,.42)"),
+      makeGlow("rgba(239,255,202,.2)", "rgba(190,239,105,.13)"),
+      makeGlow("rgba(255,242,219,.25)", "rgba(255,143,69,.18)"),
+      makeGlow("rgba(255,225,211,.28)", "rgba(255,71,49,.2)"),
     ];
     const resize = () => {
       // Match the previously approved canvas resolution and coordinate space.
@@ -110,7 +118,7 @@ function CursorInk() {
       pending.length = 0;
     };
     const addDab = (x: number, y: number, speed: number) => {
-      pending.push({ x, y, speed, alpha: .54 + speed * .2, size: 142 + speed * 82 });
+      pending.push({ x, y, speed, alpha: .3 + speed * .12, size: 60 + speed * 36 });
       if (pending.length > 180) pending.splice(0, pending.length - 180);
       energy = 1;
     };
@@ -130,16 +138,7 @@ function CursorInk() {
       }
       pointer.lastX = pointer.x = x;
       pointer.lastY = pointer.y = y;
-      pointer.active = true;
       if (!frame) frame = requestAnimationFrame(draw);
-    };
-    const leave = () => { pointer.active = false; };
-    const onScroll = () => {
-      if (!pointer.active || pointer.x < 0) return;
-      const delta = scrollY - pointer.scroll;
-      pointer.scroll = scrollY;
-      if (Number.isFinite(delta) && Math.abs(delta) > 1) addDab(pointer.x, pointer.y, Math.min(1, Math.abs(delta) * .14 / 55));
-      if (!frame && energy > .004) frame = requestAnimationFrame(draw);
     };
     function draw(now: number) {
       frame = 0;
@@ -148,7 +147,7 @@ function CursorInk() {
       if (innerWidth !== previousWidth || innerHeight !== previousHeight) resize();
       context.setTransform(scale, 0, 0, scale, 0, 0);
       context.globalCompositeOperation = "destination-out";
-      context.globalAlpha = 1 - Math.exp(-dt / 180);
+      context.globalAlpha = 1 - Math.exp(-dt / 90);
       context.fillStyle = "#000";
       context.fillRect(0, 0, innerWidth, innerHeight);
       context.globalCompositeOperation = "screen";
@@ -160,7 +159,7 @@ function CursorInk() {
         context.drawImage(sprite, dab.x - dab.size / 2, dab.y - dab.size / 2, dab.size, dab.size);
       }
       pending.length = 0;
-      energy *= Math.exp(-dt / 180);
+      energy *= Math.exp(-dt / 90);
       context.globalCompositeOperation = "source-over";
       context.globalAlpha = 1;
       if (energy > .025 || pending.length) frame = requestAnimationFrame(draw);
@@ -169,8 +168,6 @@ function CursorInk() {
     resize();
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("pointermove", move, { passive: true });
-    window.addEventListener("pointerleave", leave, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
     function onVisibilityChange() {
       if (document.hidden) {
@@ -185,8 +182,6 @@ function CursorInk() {
     return () => {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerleave", leave);
-      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       cancelAnimationFrame(frame);
     };
@@ -365,7 +360,7 @@ function ActivityMap({ days }: { days: string[] }) {
   days.forEach(day => counts.set(day, (counts.get(day) || 0) + 1));
   const today = new Date();
   const dates = Array.from({length: 91}, (_, i) => { const day = new Date(today); day.setDate(today.getDate() - 90 + i); return day.toLocaleDateString("sv-SE"); });
-  return <div className="activity-card" data-reveal><div className="activity-head"><div><span className="eyebrow">Учебный ритм</span><h2>Каждый день имеет значение.</h2></div><span className="activity-total">{days.length} действий за 13 недель</span></div><div className="activity-grid" role="img" aria-label={"Календарь активности за 13 недель: " + days.length + " учебных действий"}>{dates.map(date => <span key={date} className={"activity-cell level-" + Math.min(4, counts.get(date) || 0)} title={date + ": " + (counts.get(date) || 0) + " действий"}/>)}</div><div className="activity-legend">Меньше <i className="activity-cell level-0"/><i className="activity-cell level-1"/><i className="activity-cell level-2"/><i className="activity-cell level-3"/><i className="activity-cell level-4"/> Больше</div></div>;
+  return <div className={"activity-card"+(days.length<8?" activity-card-early":"")} data-reveal><div className="activity-head"><div><span className="eyebrow">Учебный ритм</span><h2>Каждый день имеет значение.</h2></div><span className="activity-total">{days.length} действий за 13 недель</span></div><div className="activity-grid" role="img" aria-label={"Календарь активности за 13 недель: " + days.length + " учебных действий"}>{dates.map(date => <span key={date} className={"activity-cell level-" + Math.min(4, counts.get(date) || 0)} title={date + ": " + (counts.get(date) || 0) + " действий"}/>)}</div><div className="activity-legend">Меньше <i className="activity-cell level-0"/><i className="activity-cell level-1"/><i className="activity-cell level-2"/><i className="activity-cell level-3"/><i className="activity-cell level-4"/> Больше</div></div>;
 }
 
 function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: () => void; introVisible: boolean; introExiting: boolean; onSkipIntro: () => void }) {
@@ -391,11 +386,11 @@ function Landing({ onOpen, introVisible, introExiting, onSkipIntro }: { onOpen: 
 export default function Home() {
   const [opened, setOpened] = useState(false);
   const [subjectView, setSubjectView] = useState<SubjectView>(() => {
-    if (typeof window === "undefined") return "list";
+    if (typeof window === "undefined") return "compact";
     try {
       const saved = localStorage.getItem(SUBJECT_VIEW_STORAGE);
-      return saved === "compact" || saved === "tiles" ? saved : "list";
-    } catch { return "list"; }
+      return saved === "compact" || saved === "tiles" ? saved : "compact";
+    } catch { return "compact"; }
   });
   const [introVisible, setIntroVisible] = useState(true);
   const [introExiting, setIntroExiting] = useState(false);
@@ -468,7 +463,9 @@ export default function Home() {
   useEffect(() => { try { localStorage.setItem("ai-study-buddy-activity", JSON.stringify(activity)); } catch {} }, [activity]);
   const recordActivity = () => setActivity(days => [...days, new Date().toLocaleDateString("sv-SE")]);
   const subject = subjects.find(x => x.id === selected);
-  const realLectures = subject?.lectures.filter(lecture => lecture.kind !== "demo") || [];
+  const readyMaterialCount = subjects.reduce((total, item) => total + item.lectures.filter(isReadyStudyMaterial).length, 0);
+  const topicCount = subjects.reduce((total, item) => total + item.lectures.length, 0);
+  const realLectures = subject?.lectures.filter(isReadyStudyMaterial) || [];
   const update = (id: string, fn: (subject: Subject) => Subject) => setSubjects(prev => prev.map(x => x.id === id ? fn(x) : x));
   const openSubject = (id: string) => { setSelected(id); setTab("materials"); setQuiz([]); setFinished(false); setError(""); };
   const addSubject = () => { if (!name.trim()) return; const id = crypto.randomUUID(); setSubjects(prev => [...prev, {id,name:name.trim(),lectures:[],attempts:[],messages:[]}]); recordActivity(); setName(""); setModal(null); openSubject(id); };
@@ -523,18 +520,18 @@ export default function Home() {
     <div className="app">
     <main className="main">{!subject ? <>
       <div className="workspace-hero" data-reveal><div><div className="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО <span className="hero-index">/ 01</span></div><h1>Мои<br/><em>предметы.</em></h1><p className="muted">Место, где лекции превращаются в понимание. Выберите тему, с которой продолжим.</p></div><div className="workspace-aside"><span className="aside-index">ВАША БИБЛИОТЕКА</span><strong>{String(subjects.length).padStart(2,"0")}<small> направлений</small></strong><button className="btn" onClick={()=>setModal("subject")}>＋ Добавить предмет</button></div></div>
-      <div className="stats-strip" data-reveal><div><span>Материалы</span><strong>{subjects.reduce((n,x)=>n+x.lectures.filter(l=>l.kind!=="demo").length,0)}</strong></div><div><span>Проверки</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Демо-библиотека</span><strong>10 × 10</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
-      <ActivityMap days={activity}/>
-      <div className="course-heading library-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><div className="library-tools"><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span><div className="view-switch" role="group" aria-label="Вид предметов">
+      <div className="stats-strip" data-reveal><div><span>Готовые материалы</span><strong>{readyMaterialCount}</strong></div><div><span>Проверки знаний</span><strong>{subjects.reduce((n,x)=>n+x.attempts.length,0)}</strong></div><div><span>Темы предметов</span><strong>{topicCount}</strong></div><div className="stats-note">Начните с одного предмета<br/>и двигайтесь по шагам.</div></div>
+      {activity.length ? <ActivityMap days={activity}/> : <div className="activity-first-step" data-reveal><div><span className="eyebrow">СЛЕДУЮЩИЙ ШАГ</span><h2>Начните с одной лекции.</h2><p>Откройте предмет и продолжите с подготовленного материала. История занятий появится здесь.</p></div><button className="btn" onClick={()=>document.getElementById("library")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}>Выбрать предмет<ArrowRight size={15}/></button></div>}
+      <div id="library" className="course-heading library-heading" data-reveal><div><span className="eyebrow">БИБЛИОТЕКА <span className="hero-index">/ 02</span></span><h2>С чего<br/><em>начнём?</em></h2></div><div className="library-tools"><span className="muted">Откройте предмет, чтобы добавить материалы и заниматься в своём темпе.</span><div className="view-switch" role="group" aria-label="Вид предметов">
         {([{id:"list",label:"Список",Icon:AlignJustify},{id:"compact",label:"Две колонки",Icon:Grid2X2},{id:"tiles",label:"Крупные плитки",Icon:LayoutGrid}] as const).map(({id,label,Icon})=><button key={id} type="button" className={"view-switch-button"+(subjectView===id?" active":"")} aria-label={label} title={label} aria-pressed={subjectView===id} onClick={()=>setSubjectView(id)}><Icon size={16} strokeWidth={1.7}/></button>)}
       </div></div></div>
-      {subjects.length ? <div className={"grid subject-library view-"+subjectView}>{subjects.map((x,i)=><button className="subject-card" key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">ЗАМЕТКА / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{x.lectures.length} материалов <span aria-hidden="true">·</span> {x.attempts.length} тестов</p><span className="course-arrow">↗</span></button>)}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
+      {subjects.length ? <div className={"grid subject-library view-"+subjectView}>{subjects.map((x,i)=>{const readyCount=x.lectures.filter(isReadyStudyMaterial).length;const outlineCount=x.lectures.filter(isCourseOutline).length;return <button className="subject-card" key={x.id} onClick={()=>openSubject(x.id)}><span className="subject-card-art"><SubjectArtwork id={x.id} name={x.name}/><span className="art-index">ЗАМЕТКА / {String(i+1).padStart(2,"0")}</span></span><span className="course-index"><strong>{String(i+1).padStart(2,"0")}</strong><small>ПРЕДМЕТ</small></span><h3><span>{x.name}</span></h3><p>{readyCount} лекц. <span aria-hidden="true">·</span> {outlineCount?`${outlineCount} тем в плане`:`${x.attempts.length} тестов`}</p><span className="course-arrow">↗</span></button>})}</div> : <div className="empty"><BookOpen size={30}/><h3>Начните с одного предмета</h3><p>Добавьте дисциплину, затем лекции — и можно готовиться.</p><button className="btn" onClick={()=>setModal("subject")}>Создать предмет</button></div>}
     </> : <>
       <div className="head subject-detail-head">
         <div>
           <div className="eyebrow">ПРЕДМЕТ / {String(subjects.findIndex(item => item.id === subject.id) + 1).padStart(2, "0")}</div>
           <h1>{subject.name}</h1>
-          <p className="muted">Материалов: {subject.lectures.length} · Проверок знаний: {subject.attempts.length}</p>
+          <p className="muted">Лекций: {subject.lectures.filter(isReadyStudyMaterial).length} · Тем в плане: {subject.lectures.filter(isCourseOutline).length} · Проверок знаний: {subject.attempts.length}</p>
         </div>
         {tab==="materials" && <button className="btn" onClick={()=>setModal("lecture")}><FileText size={16}/>Добавить лекцию</button>}
       </div>
@@ -545,15 +542,16 @@ export default function Home() {
         <button className={"tab "+(tab==="progress"?"active":"")} onClick={()=>{setTab("progress");setError("");}}><ChartNoAxesColumn size={16}/>Прогресс</button>
       </nav>
       {tab==="materials" && (subject.lectures.length ? <section className="subject-content lecture-list" aria-label="Лекции предмета">
-        {subject.lectures.some(lecture => lecture.kind === "demo") && <div className="subject-note"><BookOpen size={17}/><p>В демо-библиотеке показан план курса. Добавьте конспект или лекцию, чтобы заниматься по собственным материалам.</p></div>}
+        {subject.lectures.some(isCourseOutline) && <div className="subject-note"><BookOpen size={17}/><p>Готовых материалов: {subject.lectures.filter(isReadyStudyMaterial).length}. Тем без конспекта: {subject.lectures.filter(isCourseOutline).length}. Добавьте свои заметки, чтобы помощник учитывал их.</p></div>}
         {subject.lectures.map((x,i)=>{
           const expanded = previewLecture === x.id;
-          const format = x.kind === "demo" ? "План курса" : x.format || "Текст";
+          const outline = isCourseOutline(x);
+          const format = outline ? "План курса" : x.kind === "demo" ? "Готовая лекция" : x.format || "Текст";
           return <article className={"lecture-item"+(expanded?" is-expanded":"")} data-reveal key={x.id}>
             <LectureFormatIcon format={x.format} demo={x.kind==="demo"}/>
             <div className="lecture-main">
               <div className="lecture-title-line"><span className="lecture-number">{String(i+1).padStart(2,"0")}</span><h2>{x.title}</h2></div>
-              <div className="lecture-meta"><span>{format}</span><span>{x.kind==="demo"?"Учебный план":x.content.length.toLocaleString("ru-RU")+" знаков"}</span></div>
+              <div className="lecture-meta"><span>{format}</span><span>{outline?"Тема без конспекта":x.content.length.toLocaleString("ru-RU")+" знаков"}</span></div>
             </div>
             <div className="lecture-actions">
               <button className="lecture-open" aria-expanded={expanded} onClick={()=>setPreviewLecture(expanded?null:x.id)}>{expanded?"Свернуть":"Читать"}<ChevronDown size={16}/></button>
@@ -567,7 +565,7 @@ export default function Home() {
         })}
         <p className="materials-footnote">Загруженные файлы разбираются в браузере. В пространстве сохраняется извлечённый текст.</p>
       </section> : <div className="empty subject-empty"><BookOpen size={30}/><h3>Добавьте первую лекцию</h3><p>Загрузите файл или вставьте текст — здесь будет собрана библиотека материалов по предмету.</p><button className="btn" onClick={()=>setModal("lecture")}><FileText size={16}/>Добавить лекцию</button></div>)}
-      {tab==="chat" && <section className="subject-content chat-section"><p className="muted">Задайте вопрос по материалам предмета. В демо-режиме ответы подготовлены заранее.</p><div className="chat">{subject.messages.length ? subject.messages.map((m,i)=><div className={"bubble "+m.role} key={i}>{m.text}</div>) : <div className="chat-empty"><MessageCircle size={28}/><p>Начните с вопроса по лекции</p><span>Помощник будет опираться на материалы этого предмета.</span></div>}</div><div className="compose"><input className="chat-input" value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")callAi("chat")}} placeholder="Например: объясни главную идею темы…" aria-label="Вопрос помощнику"/><button className="btn" disabled={busy||!subject.lectures.length||!question.trim()} onClick={()=>callAi("chat")}>{busy?"Готовлю ответ…":"Спросить"}<ArrowRight size={15}/></button></div></section>}
+      {tab==="chat" && <section className="subject-content chat-section"><p className="muted">Помощник отвечает по материалам этого предмета.</p><div className="chat">{subject.messages.length ? subject.messages.map((m,i)=><div className={"bubble "+m.role} key={i}>{m.text}</div>) : <div className="chat-empty"><MessageCircle size={28}/><p>С чего начнём?</p><span>Выберите подсказку или задайте свой вопрос по лекции.</span><div className="chat-suggestions">{[{label:"Объяснить тему",question:`Объясни простыми словами тему «${(realLectures[0]||subject.lectures[0])?.title||subject.name}».`},{label:"Задать вопрос",question:`Задай мне вопрос для самопроверки по теме «${(realLectures[0]||subject.lectures[0])?.title||subject.name}».`},{label:"Связать понятия",question:"Как эта тема связана с остальными материалами предмета?"}].map(suggestion=><button type="button" key={suggestion.label} disabled={busy} onClick={()=>setQuestion(suggestion.question)}>{suggestion.label}</button>)}</div></div>}</div><div className="compose"><input className="chat-input" value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")callAi("chat")}} placeholder="Например: объясни главную идею темы…" aria-label="Вопрос помощнику"/><button className="btn" disabled={busy||!subject.lectures.length||!question.trim()} onClick={()=>callAi("chat")}>{busy?"Готовлю ответ…":"Спросить"}<ArrowRight size={15}/></button></div></section>}
       {tab==="quiz" && <section className="subject-content quiz-section">{!quiz.length ? <div className="empty quiz-start"><ListChecks size={30}/><h3>Проверьте понимание</h3><p>Соберите короткий тест по темам и материалам этого предмета.</p><label className="field"><span>Количество вопросов</span><input type="number" min={3} max={15} value={count} onChange={e=>setCount(Number(e.target.value))}/></label><button className="btn" disabled={busy||!subject.lectures.length} onClick={()=>callAi("quiz")}>{busy?"Готовлю тест…":"Составить тест"}<ArrowRight size={15}/></button></div> : <>
         <div className="quiz-toolbar"><span>{quiz.length} вопросов · тренировочная попытка</span><button className="btn ghost" onClick={()=>{setQuiz([]);setFinished(false);}}>Завершить просмотр</button></div>
         {quiz.map((q,i)=><article className="quiz-card" data-reveal key={i}><div className="eyebrow">ВОПРОС {String(i+1).padStart(2,"0")} / {String(quiz.length).padStart(2,"0")} <span className="quiz-topic">· {q.topic}</span></div><h3>{q.question}</h3><div className="quiz-options">{q.options.map((option,j)=><button key={j} disabled={finished} onClick={()=>setAnswers(a=>({...a,[i]:j}))} className={"option "+(answers[i]===j?"selected":"")}><span className="option-letter">{String.fromCharCode(65+j)}</span><span>{option}</span></button>)}</div>{finished && <p className="notice">{answers[i]===q.answer?"Верно. ":"Верный ответ: "+q.options[q.answer]+". "}{q.explanation}</p>}</article>)}

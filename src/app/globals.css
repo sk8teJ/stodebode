@@ -557,6 +557,34 @@ body { isolation:isolate; background:#000; }
 .intro-flight-layer { position:fixed; z-index:70; inset:0; overflow:visible; pointer-events:none; }
 .intro-flight-glyph { position:fixed; display:inline-block; margin:0; padding:0; transform-origin:top left; white-space:pre; }
 
+/* Keep the pointer glow close to the pointer and let study content take focus. */
+.cursor-ink { mix-blend-mode:screen; }
+
+/* Honest content labels and a calmer first-use path. */
+.stats-strip span { color:#a7aa9e; font-size:11px; line-height:1.35; letter-spacing:.045em; }
+.activity-card-early { padding-block:19px; border-right:0; border-left:0; }
+.activity-card-early .activity-head { margin-bottom:15px; }
+.activity-first-step { display:flex; align-items:center; justify-content:space-between; gap:28px; margin-top:32px; padding:24px 0; border-block:1px solid #34352f; }
+.activity-first-step h2 { margin:7px 0 4px; color:#f1f0e9; font-family:Impact,"Arial Narrow",sans-serif; font-size:clamp(28px,4vw,40px); font-weight:400; line-height:1; letter-spacing:-.02em; }
+.activity-first-step p { max-width:52ch; margin:0; color:#a7aa9e; font-size:13px; line-height:1.6; }
+.activity-first-step .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; flex:none; }
+.subject-note p { color:#c7c9bd; font-size:13px; }
+.lecture-meta { color:#a2a597; font-size:12px; }
+.lecture-preview-head { color:#b3b5a9; font-size:11px; }
+.chat-empty { min-height:0; }
+.subject-content .chat { height:min(32vh,320px); min-height:210px; }
+.chat-suggestions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:18px; }
+.chat-suggestions button { min-height:38px; padding:8px 11px; border:1px solid #41433a; background:#10110e; color:#c9cabe; font-size:11px; cursor:pointer; transition:border-color .18s ease,color .18s ease,background .18s ease; }
+.chat-suggestions button:hover:not(:disabled) { border-color:var(--accent); background:#171d11; color:#f1f0e9; }
+.chat-suggestions button:disabled { opacity:.55; cursor:default; }
+@media(max-width:640px) {
+ .stats-strip span { font-size:10px; }
+ .activity-first-step { align-items:flex-start; flex-direction:column; gap:16px; margin-top:24px; padding:19px 0; }
+ .subject-content .chat { height:min(34vh,300px); min-height:210px; padding:15px; }
+ .chat-suggestions { gap:6px; margin-top:14px; }
+ .chat-suggestions button { min-height:36px; padding:7px 9px; font-size:10px; }
+}
+
 /* Subject library layouts and still artwork. */
 .library-heading { align-items:end; }
 .library-tools { display:flex; align-items:end; justify-content:space-between; gap:20px; width:min(560px,58%); }
